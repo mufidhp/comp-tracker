@@ -89,7 +89,7 @@ _YEAR_RE = re.compile(r"\b(20\d{2})\b")
 
 # bump when date parsing changes in a way that makes earlier stored dates
 # untrustworthy — records hunted by an older version are re-read once
-DATE_PARSER_VERSION = 2
+DATE_PARSER_VERSION = 3
 
 
 def _find_time(s: str):
@@ -180,6 +180,10 @@ def _detect_offset(text: str):
 
 def _mk(y, mo, d, hh, mm):
     try:
+        # "Nov 02, 2025, 24:00" = midnight at the END of that day. Rejected as
+        # invalid before, so KuCoin's Mario Challenge never got its end date.
+        if int(hh or 0) == 24 and int(mm or 0) == 0:
+            return dt.datetime(int(y), int(mo), int(d)) + dt.timedelta(days=1)
         return dt.datetime(int(y), int(mo), int(d), int(hh or 0), int(mm or 0))
     except Exception:
         return None
@@ -242,6 +246,9 @@ _TIME_BEFORE = re.compile(
 _DAY_RANGE_AFTER = re.compile(r"^\s?[-–]\s?(\d{1,2})(?:st|nd|rd|th)?(?!\d)(?:,?\s*(20\d{2}))?")
 
 
+_APR_TOKEN = re.compile(r"[($（]\s?APR\b|%\s?APR\b|\bAPR\s?[/)）]")
+
+
 def _scan_head(text, pos):
     """A time just before a date ("10:00 on October 23") -> (hh, mm, new_pos) or None."""
     head = text[max(0, pos - 16):pos]
@@ -269,6 +276,10 @@ def _collect_candidates(text, now):
         if d0:
             cands.append({"pos": pos, "end": endpos, "dt": d0, "had_year": bool(had_year)})
 
+    # "APR" can be a token (Capricorn: "1st APR Trading Competition" was read as
+    # 1 April and stretched the end date to 2 Apr 2027) or a yield ("8% APR").
+    apr_not_month = bool(_APR_TOKEN.search(text))
+
     for m in _ISO_RE.finditer(text):
         y, mo, d, hh, mm = m.groups()
         add(m.start(), m.end(), y, mo, d, hh, mm, True)
@@ -278,6 +289,8 @@ def _collect_candidates(text, now):
         if 1 <= mo <= 12 and 1 <= d <= 31:
             add(m.start(), m.end(), y, mo, d, None, None, True)
     for m in _CORE_MDY.finditer(text):
+        if apr_not_month and m.group(1) == "APR":
+            continue
         mo = _MONTHS.get(m.group(1)[:3].lower())
         if mo:
             dr = _DAY_RANGE_AFTER.match(text[m.end():m.end() + 14])
@@ -292,6 +305,8 @@ def _collect_candidates(text, now):
             yr, hh, mm, span = _scan_tail(text, m.end())
             add(m.start(), span, yr, mo, m.group(2), hh, mm, yr is not None)
     for m in _CORE_DMY.finditer(text):
+        if apr_not_month and m.group(2) == "APR":
+            continue
         mo = _MONTHS.get(m.group(2)[:3].lower())
         # "Phase 2 October 23" / "Round 3 July 10": the month is followed by its
         # own day, so the number in front is a phase/round, not the day
@@ -410,7 +425,10 @@ def extract_dates(text: str, anchor: "dt.datetime | None" = None):
     # sits around THAT date, so a 2025 post still yields its (past) 2025 dates.
     base = anchor if anchor else today
     lo, hi = base - dt.timedelta(days=420), base + dt.timedelta(days=400)
-    usable = [c for c in cands if not c["meta"] and lo <= c["dt"] <= hi]
+    # a range with a stated year is certain however old it is ("Oct 27, 2025 -
+    # Nov 02, 2025"): it must stay readable so the event is seen as ended
+    usable = [c for c in cands if not c["meta"] and c["dt"] <= hi
+              and (c["dt"] >= lo or (c["ranged"] and c["had_year"]))]
     if not usable:
         return None, None, "unverified"
     # prize-payout windows only count when nothing else gives the period
@@ -1066,6 +1084,10 @@ def _extract_telegram(payload, source, cfg):
         link = ""
         for a in wrap.select(".tgme_widget_message_text a[href]"):
             href = a["href"]
+            # hashtags are links too ("?q=%23Bybit", x.com/hashtag/...): they made
+            # cards that open nothing
+            if not href.startswith("http") or "/hashtag/" in href:
+                continue
             if "t.me" not in href:
                 link = href
                 break
@@ -1286,6 +1308,15 @@ def build_record(cand: dict, source: dict, cfg: dict, now_iso: str):
                 anchor = p.astimezone(UTC).replace(tzinfo=None) if p.tzinfo else p
             except ValueError:
                 anchor = None
+        else:
+            # Trust Wallet's list puts the post date in front of the title ("May 21,
+            # 2026 $U Campaign ..."); without it "May 21 - 31" was guessed as 2027
+            lead = re.match(r"\s*" + _MON_PAT + r"\.?\s+(\d{1,2}),?\s+(20\d{2})\b", name, re.I)
+            if lead:
+                anchor = _mk(lead.group(3), _MONTHS[lead.group(1)[:3].lower()],
+                             lead.group(2), 0, 0)
+                if anchor:
+                    cand["published_utc"] = anchor.replace(tzinfo=UTC).isoformat()
         start_utc, end_utc, conf = extract_dates(body, anchor=anchor)
 
     rec = {
@@ -1315,4 +1346,8 @@ def build_record(cand: dict, source: dict, cfg: dict, now_iso: str):
         "classify_reason": verdict["reason"],
         "published_utc": cand.get("published_utc"),
     }
+    # A Telegram post is often the only readable description of its event; the
+    # spot/open-to-all check needs the full text. Removed again before publishing.
+    if source.get("method") == "telegram":
+        rec["post_text"] = body[:3000]
     return rec

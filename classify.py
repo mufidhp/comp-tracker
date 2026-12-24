@@ -138,6 +138,69 @@ def chance_only_evidence(page_text: str, cfg: dict) -> str | None:
     return None
 
 
+def _first_match(pats, text: str) -> str | None:
+    for p in pats or []:
+        try:
+            m = re.search(p, text or "", re.I)
+        except re.error:
+            continue
+        if m:
+            return " ".join(m.group(0).lower().split())
+    return None
+
+
+def new_user_only_evidence(title: str, page_text: str, cfg: dict) -> str | None:
+    """
+    The wording that shows ONLY new users can win — or None.
+
+    Many genuine comps carry a side pool for new users (Bitget CandyBomb: "spot
+    trading pool (new users only)" next to "(all users)"), so new-user wording
+    alone proves nothing: it counts only when no pool open to everyone is stated.
+    """
+    f = cfg.get("filter") or {}
+    if _first_match(f.get("open_to_all_phrases"), f"{title}\n{page_text}"):
+        return None
+    return (_first_match(f.get("new_user_title_phrases"), title)
+            or _first_match(f.get("new_user_page_phrases"), page_text))
+
+
+def judge_event(title: str, text: str, cfg: dict) -> tuple[str, str]:
+    """
+    The publishing decision for one competition, from its own rules text.
+
+    Returns (verdict, reason):
+      "ok"       proven spot/onchain trading, open to everyone -> published
+      "rejected" futures/margin part, new users only, VIP only, luck only
+      "unproven" nothing bad found, but nothing proves it is spot -> held back
+
+    The default is deliberately NOT "ok". The tracker used to publish anything it
+    couldn't prove bad, so every page it could not read leaked (Bybit "Stock Buzz"
+    is a perpetual-contract contest that was shown as spot for weeks).
+    """
+    f = cfg.get("filter") or {}
+    both = f"{title}\n{text}"
+    deriv = derivative_page_evidence(both, cfg)
+    if deriv:
+        return "rejected", f"has a futures/margin part ('{deriv[0]}')"
+    nu = new_user_only_evidence(title, text, cfg)
+    if nu:
+        return "rejected", f"new users only ('{nu}')"
+    vip = _first_match(f.get("vip_only_phrases"), both)
+    if vip:
+        return "rejected", f"VIP users only ('{vip}')"
+    chance = chance_only_evidence(text, cfg)
+    if chance:
+        return "rejected", f"chance-based rewards ('{chance}'), no ranking"
+    proof = _first_match(f.get("spot_proof_phrases"), both)
+    if not proof:
+        return "unproven", "nothing on the page says spot or onchain"
+    n_deriv = len(re.findall(r"\b(?:futures|perpetuals?|perps?|derivatives)\b", both, re.I))
+    n_spot = sum(len(re.findall(p, both, re.I)) for p in f.get("spot_proof_phrases") or [])
+    if n_deriv >= 3 and n_deriv > n_spot:
+        return "unproven", f"mentions futures more than spot ({n_deriv} vs {n_spot})"
+    return "ok", f"spot proof: '{proof}'"
+
+
 def classify_item(title: str, body: str, cfg: dict, link: str = "") -> dict:
     """
     Decide keep/drop and the type of a competition-like item.
@@ -220,17 +283,23 @@ def classify_item(title: str, body: str, cfg: dict, link: str = "") -> dict:
         except re.error:
             continue
 
-    # A real spot+futures combo must SAY spot trading in its title; a lone "spot"
-    # doesn't count ("earn your spot" is a seat). Punctuation is stripped, so
-    # "spot & futures" -> "spot futures".
+    # New users only, stated in the title ("New to Bybit? ...", "Newbie Fest")
+    nu = new_user_only_evidence(title, "", cfg)
+    if nu:
+        return {"keep": False, "type": None, "score": score,
+                "reason": f"new users only (title: '{nu}')"}
+
+    # Titles naming futures are dropped, combos included ("Spot & Futures ..."):
+    # the user chose spot-only events, no mixed ones (24 Dec 2026). A lone "spot"
+    # is not a trading signal ("earn your spot" is a seat).
     spot_combo = any(p in title_text for p in (
         "spot trading", "spot market", "spot pair", "spot futures", "futures spot",
         "spot and futures", "futures and spot", "spot swap"))
     is_futures_title = any(_word_search(w, title_text) for w in (
         "futures", "perp", "perpetual", "cfd", "usdt m", "coin m"))
-    if is_futures_title and not spot_combo:
+    if is_futures_title:
         return {"keep": False, "type": None, "score": score,
-                "reason": "futures/perps in title or link (no spot-trading phrase)"}
+                "reason": "futures/perps in title or link"}
 
     # What lets an item whose BODY mentions futures survive as "mixed". It must come
     # from the title: aggregator descriptions mention "spot" or "wallet" for almost

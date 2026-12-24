@@ -63,6 +63,24 @@ def run_cases(cfg: dict, cases: dict | None = None) -> tuple[int, list[str]]:
         if got != bool(c["expect_chance"]):
             failures.append(f"chance check said {'luck-based' if got else 'competition'}: {c['name']}")
 
+    # two rounds of one series are two competitions; two spellings of one are not
+    import scanner  # here, not at the top: scanner imports guard
+    for c in cases.get("dedup_cases") or []:
+        n += 1
+        recs = [{"id": str(i), "venue": "X", "name": t, "official_link": f"https://x.test/{i}"}
+                for i, t in enumerate(c["names"])]
+        got = len(scanner.dedup(recs))
+        if got != int(c["expect"]):
+            failures.append(f"dedup kept {got} but expected {c['expect']}: {c['names'][0][:60]}")
+
+    # the publishing gate: new-user-only, futures, VIP-only, and "no proof = no show"
+    for c in cases.get("verdict_cases") or []:
+        n += 1
+        got, why = classify.judge_event(c.get("title") or "", c["text"], cfg)
+        if got != c["expect"]:
+            failures.append(f"gate said {got} but expected {c['expect']}: "
+                            f"\"{(c.get('title') or c['text'])[:60]}\" ({why})")
+
     for c in cases.get("okx_cases") or []:
         n += 1
         cards = parsers._extract_okx_web3(c["html"], {"venue": "OKX Web3 Wallet"}, cfg)

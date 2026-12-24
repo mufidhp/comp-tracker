@@ -61,14 +61,80 @@ title_cases:
   - {title: "Join Trust Wallet <> PancakeSwap - Swap Competition Discover how to earn a share of $200,000 worth of tokens in the Trust Wallet × PancakeSwap Meme Swap Campaign.", expect: keep, type: onchain}
   - {title: "Join the Alpha $ELSA Token Splash to share 1,300,000 $ELSA!", expect: keep}
   - {title: "CandyBomb x DNA: Trade to share 1,000,000 DNA", link: "https://www.bitget.com/support/articles/12560603897000", expect: keep}
-  # a REAL spot + futures combo is kept but labelled mixed (shown with the
-  # FUTURES TRACK badge, hidden in Halal-strict mode)
-  - {title: "Spot & Futures Trading Competition: win a share of 50,000 USDT", expect: keep, type: mixed}
+  # spot + futures combos: removed completely since 24 Dec 2026 (user's choice)
+  - {title: "Spot & Futures Trading Competition: win a share of 50,000 USDT", expect: drop}
+
+  # ---------- new users only / not competitions / futures (audit 24 Dec 2026) ----------
+  - {title: "New to Bybit? Let's kickstart your crypto journey! Complete P2P deposit and Spot trading tasks to qualify for a share", expect: drop}
+  - {title: "New to Bybit? Your share of 80,000 USDT awaits! Join the Fiat-to-Crypto Frenzy", expect: drop}
+  - {title: "Binance Starter Carnival: Trade bStocks to Share Up to 60,000 USDT in AAPLB & NVDAB!", expect: drop}
+  - {title: "KuCoin 9th Web3 Newbie Fest: Trade & Share 20,000 USDC!", expect: drop}
+  - {title: "KuCoin Web3 Wallet Weekly New Wallet Activation: Complete First Swap to Win Up to 200 USDT", expect: drop}
+  - {title: "Turn your trades into a leaderboard climb with Stock Buzz! Trade the featured tokens $NVDA, $SOXL, $MU", expect: drop}
+  - {title: "MU Bell Rush: Trade the Earnings and Share Up to 20,000 USDT in Rewards", expect: drop}
+  - {title: "More Friends, Bigger Holiday Rewards! This festive season, invite your friends to Bybit and compete for your share of 25,000 USDT", expect: drop}
+  - {title: "Hold USD1. Earn Daily Rewards. USD1 Hold & Earn is back! Share a 500,000 USD1 reward pool", expect: drop}
+  - {title: "Binance Launches Limited-Time Spot Taker Program Promotion (2026-11-09)", expect: drop}
+  - {title: "Binance Convert: Automate Your bStock Transactions and Share a Reward Pool of Up to 50 SPCXB", expect: drop}
+  - {title: "May 21, 2026 $U Campaign Is Live on Trust Wallet: Earn Up to 25% APY and Compete for Bonus Rewards", expect: drop}
+  - {title: "KuCoin VIP Premier+: 'Tis The Season VIP Annual Carnival", expect: drop}
+  - {title: "KuCoin Web3 Wallet x BANK OF AI Airdrop: Win a 5,000 USDT Prize Pool", expect: drop}
+  - {title: "KuCoin Spot to List Tokenized Stocks: GOOGLX, SPYX, QQQX, SNDKX and MUX", expect: drop}
+  # ... and look-alikes that must stay
+  - {title: "The On-Chain Trade & Win Campaign Season 8: Now Accessible on Binance Wallet With $100,000 Worth of Rewards", expect: keep, type: onchain}
+  - {title: "Spot Trading Tournament for new and existing users: Trade to Share 50,000 USDT", expect: keep, type: spot}
+  - {title: "Spot Trading Competition: Trade to Win VIP Golf Bag and claim your rewards", expect: keep, type: spot}
+  - {title: "Swap to share 20,000 USDT airdrop", expect: keep, type: onchain}
 
 # Date reading: real page wording that once produced wrong dates.
 #   anchor = the page's publish date (YYYY-MM-DD), when it has one
 #   end = expected end (UTC, compared to the minute); conf = expected confidence
+# The publishing gate (classify.judge_event). ok = shown; rejected = removed for
+# good; unproven = held back because nothing proves it is spot.
+verdict_cases:
+  - {title: "CandyBomb x XAUT: Trade spot & stocks to share 20,000 USDT", expect: rejected,
+     text: "Total XAUT campaign pool 20,000 USDT Spot trading campaign pool (new users only) 10,000 USDT Stocks trading pool (new users only) 10,000 USDT Eligible spot trades: XAUT/USDT, BTC/USDT"}
+  - {title: "CandyBomb x rNVDA: Trade stocks to share 145 rNVDA", expect: rejected,
+     text: "Stocks trading promotion pool (eligible users only) 145 rNVDA Eligibility Criteria 1. New spot stock traders only. 2. First trade must be a spot trade"}
+  - {title: "Year-End Exclusive: Deposit Fiat or Buy Crypto to Share $20,000", expect: rejected,
+     text: "* Eligible users are defined as first-time users who complete account verification. Buy on Binance Spot."}
+  - {title: "KuCoin Web3 Wallet x Cysic: Swap to Share 20,000 CYS", expect: rejected,
+     text: "Rules: Only new KuCoin Web3 Wallets created during the campaign period are eligible. Swap CYS."}
+  - {title: "Candybomb Carnival (Episode 24): Trade to share 110,000 USDT", expect: rejected,
+     text: "spot trading pool (all users) 70,000 USDT Margin trading pool (all users) 20,000 USDT Futures trading pool (new futures users only) 12,000 USDT"}
+  - {title: "Binance Trading Master Tournament: 10 Traders Compete Live", expect: rejected,
+     text: "The tournament will use Binance Futures and is limited to USDT trading pairs. Leverage of up to 150x is available. Watch on spot page."}
+  - {title: "Stock season: Share up to 500,000 USDT", expect: rejected,
+     text: "Choose a featured Perpetual Contract, register for its trading competition, and climb the ranks by eligible Taker volume."}
+  - {title: "Year-end trading carnival", expect: rejected,
+     text: "Eligible Participants: KuCoin KA VIP Users and Retail API Users. Spot trading leaderboard, top 100."}
+  - {title: "2 days left till the finale. Be part of the $10,000,000 prize pool winners.", expect: unproven,
+     text: "2 days left till the finale. Make it count. Be part of the $10,000,000 prize pool winners."}
+  - {title: "Candybomb Carnival (Episode 15): Trade to share 60,000 USDT", expect: ok,
+     text: "spot trading pool (all users) 60,000 USDT 4. Eligible spot trades: BTC/USDT, XRP/USDT. New users also welcome."}
+  - {title: "CandyBomb x ABC: Trade to share 60,000 USDT", expect: ok,
+     text: "ABC spot trading pool (new users only) 10,000 USDT ABC spot trading pool (all users) 50,000 USDT Eligible spot trades: ABC/USDT"}
+  - {title: "Spot Trading Tournament Season 19: Trade to Share Up to 200,000 USDC", expect: ok,
+     text: "Eligibility: All verified new, regular users and Binance VIP 1-3 users. Spot Trading, Spot Copy Trading and Trading Bots count. Users who have not completed identity verification are not eligible."}
+  - {title: "Onchain trading challenge round 143 (BSC)", expect: ok,
+     text: "Exclusive new-user reward. If separate promotions are offered for new and existing users, new users are eligible only for new-user ones. For Onchain signal copy trading, eligible orders are buy orders. Leaderboard: top 100. Mystery box."}
+
+# How many cards must remain after duplicate removal
+dedup_cases:
+  - {expect: 2, names: ["Onchain trading challenge round 142 (SOL)", "Onchain trading challenge round 143 (SOL)"]}
+  - {expect: 2, names: ["Spot Trading Tournament Season 16: Trade to Share Up to 400 BNB Token Vouchers", "Spot Trading Tournament Season 17: Trade to Share Up to 400 BNB Token Vouchers"]}
+  - {expect: 2, names: ["Candybomb Carnival (Episode 13): Trade to share 60,000 USDT", "Candybomb Carnival (Episode 15): Trade to share 60,000 USDT"]}
+  - {expect: 2, names: ["Onchain trading challenge #131 (Robinhood): trade to share 20,000 U", "Onchain trading challenge #132 (Robinhood): trade to share 20,000 U"]}
+  - {expect: 1, names: ["Spot Trading Arena", "Spot Trading Arena: Pick your pair and compete for 50,000 USDT"]}
+  - {expect: 1, names: ["Spot Trading Tournament Season 16: Trade to Share Up to 400 BNB", "Spot Trading Tournament Season 16: Trade to Share up to 400 BNB!"]}
+
 date_cases:
+  # a token named APR is not April (Capricorn showed "ends 2 Apr 2027")
+  - {text: "Trade Capricorn (APR) 1st APR Trading Competition Promotion Period: 2026-12-24 13:00 (UTC) to 2026-12-31 13:00 (UTC) 2nd APR Trading Competition Promotion Period: 2026-12-31 13:00 (UTC) to 2027-01-07 13:00 (UTC)", anchor: "2026-12-24", start: "2026-12-24T13:00", end: "2027-01-07T13:00"}
+  - {text: "Event period: 1 Apr 2026 08:00 to 12 APR 2026 08:00 (UTC)", anchor: "2026-03-28", end: "2026-04-12T08:00"}
+  # 24:00 = end of that day; an old range with a stated year must stay readable
+  - {text: "Event Period: Oct 27, 2025, 20:00 - Nov 02, 2025, 24:00 (UTC+8)", start: "2025-10-27T12:00", end: "2025-11-02T16:00"}
+  - {text: "From May 21-31, swap to $U. Promotion Period: May 21, 12:00 UTC - May 31, 12:00 UTC", anchor: "2026-05-21", end: "2026-05-31T12:00"}
   # Trust Wallet 2025 comp: year-less dates, "12:00pm" times, a prize-payout
   # window — shown as "confirmed, ends 10 Apr 2027" before the fix
   - text: "Campaign Duration: March 12th 12:00pm UTC - March 27th 12:00pm UTC Reward Pool: $200,000. Distribution Timeline: Within 2 weeks after the campaign ends (March 28th - April 10th)"

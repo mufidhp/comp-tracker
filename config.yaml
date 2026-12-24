@@ -35,10 +35,13 @@ thresholds:
   # derivative-participation phrases and the verdict is remembered. Hosts whose
   # pages can't be read from GitHub (CAPTCHA / empty app shells) are skipped —
   # those comps fall back to the title/link rules.
-  deriv_check_cap: 30
+  deriv_check_cap: 60
   # (binance.com is read through its public article API, so it is checked too)
   deriv_check_skip_hosts: [web3.okx.com, okx.com, t.me]
-  deriv_recheck_unreadable_days: 3
+  # Pages that can't be read but whose events are onchain token swaps by design
+  # (OKX Boost labels them in the URL). Everything else needs proof on the page.
+  spot_trusted_url_parts: ["web3.okx.com/boost/trading-competition/", "web3.okx.com/boost/x-launch/"]
+  held_back_keep_days: 60         # remember a removed event this long after it was last listed
   # Telegram follows the dashboard's Halal-strict default: events with a
   # futures/margin track are not alerted. Set false to alert them (labelled).
   telegram_skip_futures_track: true
@@ -52,15 +55,17 @@ fetch:
   playwright_wait_ms: 4000        # extra settle time for JS-rendered pages
 
 # ---------------------------------------------------------------------
-# FILTERING — spot / onchain only. See classify.py.
-# Rule: an exclude keyword removes an item UNLESS an include keyword also
-# matches, in which case the item is KEPT and tagged type "mixed".
+# FILTERING — spot / onchain only, open to everyone. See classify.py.
+# Two gates: (1) title/link rules decide what is worth reading, (2) the event's
+# own page must PROVE it is spot and open to all, or it is held back.
 # ---------------------------------------------------------------------
 filter:
   include_keywords:
     - trading competition
     - trade to share
     - trade & share
+    - trade & win           # Binance Wallet "On-Chain Trade & Win Campaign Season 8" was missed
+    - trade and win
     - trade and share
     - trade to earn
     - swap to share
@@ -112,6 +117,8 @@ filter:
     - leveraged token
     - tradfi
     - contract trading
+    - stock buzz            # Bybit's perpetual-contract contest series
+    - bell rush             # Binance's TradFi-contract contest series
 
   # Not trading competitions — judged on the TITLE only (a genuine comp's
   # Telegram post can mention "creators" or "feedback" in passing). Each entry is
@@ -127,10 +134,79 @@ filter:
     - orders are now live   # Bybit "POV orders are now live" — product news
     - orders now live
     - now live on bybit spot
+    # audit 24 Dec 2026
+    - invite your friends   # Bybit "More Friends, Bigger Holiday Rewards!"
+    - hold earn             # "USD1 Hold & Earn is back!" (punctuation is stripped)
+    - taker program         # Binance Spot Taker Program = fee discount
+    - automate your         # Binance Convert recurring-purchase promo
+    - balance adjustment    # KuCoin tokenized-stock notices
+    - spot to list          # KuCoin "Spot to List Tokenized Stocks" = listing news
+    - mini game             # Binance Blockchain Week mini game
+    - play to share         # KuCoin x SEI GameVerse
   title_exclude_patterns:
     # "Hold RLUSD in Any Binance Accounts to Share 600,000 XRP" — a token name sits
     # between "hold" and "to share", so the literal "hold to share" missed it
     - '\bhold(?:ing)?\b(?:\s+\S+){1,6}?\s+(?:to|and)\s+(?:share|earn|win)\b'
+
+    # yield promos ("Earn Up to 25% APY"): paid for depositing, not trading
+    - '\bearn (?:up to )?\d+(?: \d+)?%? ap[ry]\b'
+    # an airdrop with no trading in its title (KuCoin Web3 "x BANK OF AI Airdrop")
+    - '^(?!.*\b(?:trad|swap)).*\bairdrop\b'
+    # VIP-only events: "KuCoin VIP Premier+ ...", "[MENA exclusive] VIP Festive ..."
+    # ("Trade to Win VIP Golf Bag" is a prize, not a restriction, and must not match)
+    - '^(?:\w+ ){0,2}vip\b'
+    # Trust Wallet "Oct 15, 2026 Claim your ... rewards on Merkl" = already over
+    - '^(?:\w+ \d+ \d{4} )?claim your\b.*\brewards?\b'
+
+  # ---- NEW USERS ONLY -------------------------------------------------
+  # Dropped for good, unless the event also states a pool open to everyone.
+  # Tuned on the 155 events shown 28 Oct - 24 Dec 2026.
+  new_user_title_phrases:
+    - '\bnew to (?:bybit|binance|bitget|kucoin|okx|gate|trust wallet)\b'
+    - '\bnew[- ](?:user|wallet|customer|trader)s?\b'
+    - '\bnewbies?\b'
+    - '\bnewcomers?\b'
+    - '\bfirst[- ]time (?:user|trader|deposit)'
+    - '\b(?:complete|make) (?:your )?first (?:swap|trade|deposit)\b'
+    - '\bwelcome (?:offer|bonus|rewards?|gift)\b'
+    - '\bstarter (?:carnival|pack)\b'
+  new_user_page_phrases:
+    - '\(\s*new (?:\w+ )?users?(?: only)?\s*\)'
+    - '\bnew (?:\w+ ){0,3}(?:users?|traders?|wallets?) only\b'
+    - '\bonly (?:open |available )?(?:to |for )?new (?:\w+ ){0,3}(?:users?|traders?|wallets?)\b'
+    - '\beligibility\s*:?\s*new users\b'
+    - '\beligible users are defined as first-time users\b'
+    - '\bonly eligible to newly[- ]registered\b'
+    - '\bexclusive(?:ly)? (?:to|for) new (?:\w+ ){0,2}(?:users?|traders?|wallets?)\b'
+    - '\bnew user campaign\b'
+    # (not "have not completed": that is the KYC sentence on every open event)
+    - '\bhave (?:never|not previously) (?:traded|deposited|made a (?:trade|deposit))\b'
+  # Precise on purpose: "all users who break the rules" is boilerplate, not a pool
+  open_to_all_phrases:
+    - '\(\s*all users?\s*\)'
+    - '\ball verified new,? (?:and )?regular users\b'
+    - '\bnew and existing users\b'
+    - '\bany user who is eligible to trade\b'
+    - '\beveryone can climb\b'
+    - '\ball[- ]user promotion\b'
+    - '\bnew wallet bonus'
+
+  # Only VIP-tier accounts may join
+  vip_only_phrases:
+    - '\beligible participants?\s*:?\s*(?:\w+ ){0,2}vip'
+
+  # ---- PROOF OF SPOT --------------------------------------------------
+  # An event is published only if its own page (or Telegram post) says one of
+  # these. No proof = held back, not shown, no Telegram alert.
+  spot_proof_phrases:
+    - '\bspot\b(?! (?:in|on) the\b)'
+    - '\bbybitspot\b'
+    - '\bswap(?:s|ped|ping)?\b'
+    - '\bon-?chain\b'
+    - '\bbinance alpha\b'
+    - '\bbinance wallet\b'
+    - '\bbstocks?\b'
+    - '\btoken splash\b'
 
   # A competition's own page reveals a chance-based promo: rewards by random
   # selection, mystery boxes or draw "attempts", with NO ranking at all (KuCoin
@@ -157,6 +233,12 @@ filter:
   # every Bitget page's menu and related-articles list. Tuned on 32 live pages:
   # all 7 real derivative pages matched, all clean pages did not.
   derivative_page_phrases:
+    - '\bwill use (?:\w+ )?futures\b'                      # Binance Trading Master Tournament
+    - '\beligible (?:futures|margin|perpetual) (?:trades|pairs|contracts)\b'
+    - '\busd.{0,2}-m (?:futures|contracts?)\b.{0,20}\b(?:trade|trading)\b'
+    - '\b(?:featured|eligible|select\w*) perpetual'          # Bybit Stock Buzz
+    - '\bperpetual contracts? (?:trading )?(?:competition|volume)\b'
+    - '\bspot ?(?:/|or|and|&) ?(?:futures|derivatives|perpetuals?|margin) (?:trad|volume)'
     - 'futures (?:trading )?(?:pool|task|volume|position|campaign pool|reward pool)'
     - '(?:first|open(?:ing)?|complete (?:a|your))\s+(?:a\s+)?futures (?:trade|position)'
     - 'new futures users'

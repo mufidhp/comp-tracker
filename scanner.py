@@ -158,7 +158,9 @@ def _fuzzy(a: str, b: str) -> float:
 def _name_tokens(name: str) -> set:
     """Comparison tokens of a comp name: alphanumeric words only (emoji, brackets,
     punctuation and word order all ignored)."""
-    return set(re.findall(r"[a-z0-9]+", (name or "").lower()))
+    # "50,000" is one number: split into "50" + "000" the "50" looked like a round no.
+    joined = re.sub(r"(?<=\d),(?=\d{3})", "", (name or "").lower())
+    return set(re.findall(r"[a-z0-9]+", joined))
 
 
 # Tokens that mark a DIFFERENT round/edition of a recurring competition.
@@ -176,6 +178,21 @@ def _round_extra(extra: set) -> bool:
     return False
 
 
+_ROUND_NO = re.compile(r"(?:\b(?:round|phase|season|part|edition|episode|week|vol)\b|#)\W{0,3}"
+                       r"(\d{1,4}|[ivx]{1,5})\b", re.I)
+
+
+def _different_round(a: str, b: str) -> bool:
+    """
+    True if both names state a round/season/episode number and the numbers differ.
+    "Onchain trading challenge round 142" and "round 143" are 97% the same text, so
+    the similarity test merged them and one real competition disappeared.
+    """
+    x = [n.lower() for n in _ROUND_NO.findall(a or "")]
+    y = [n.lower() for n in _ROUND_NO.findall(b or "")]
+    return bool(x and y and x != y)
+
+
 def dedup(records: list) -> list:
     kept, by_url = [], {}
     for r in records:
@@ -190,7 +207,7 @@ def dedup(records: list) -> list:
         rt = _name_tokens(r.get("name"))
         rname = (r.get("name") or "").lower()
         for k in kept:
-            if k["venue"] != r["venue"]:
+            if k["venue"] != r["venue"] or _different_round(k.get("name"), r.get("name")):
                 continue
             kt = _name_tokens(k.get("name"))
             small, big = (rt, kt) if len(rt) <= len(kt) else (kt, rt)
@@ -228,7 +245,7 @@ def _merge_dupe(keep: dict, other: dict):
 
 
 # --------------------------------------------------------------------------- #
-#  Futures-track check on each competition's own page (once per competition)
+#  Spot / open-to-all check on each competition's own page (once per competition)
 # --------------------------------------------------------------------------- #
 _PAGE_CACHE: dict[str, str] = {}
 _HUNTED: set = set()          # record ids whose page the date hunter read this run
@@ -238,69 +255,94 @@ def _html_escape(s: str) -> str:
     return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
-def check_derivative_tracks(records, cfg, now: dt.datetime):
-    """
-    Read each competition's page ONCE and flag a futures/margin/copy-trading track
-    the title doesn't mention — Bitget CandyBombs read "Trade to share 1,000,000 DNA"
-    but split the prize into a spot pool and a "Futures trading pool".
+# bump when the page rules change: every live event is then read once more, and
+# every remembered removal is reconsidered
+PAGE_CHECK_VERSION = 3
 
-    The verdict is stored on the record (deriv_check = clean | futures | unreadable)
-    and carried across scans, so each page costs one fetch in its lifetime.
-    Unreadable pages (CAPTCHA, app shells) are retried after a few days; until then
-    the title/link rules are the only guard for them.
+
+def verify_records(records, held: dict, cfg, now: dt.datetime):
+    """
+    The publishing gate: read each competition's own page ONCE and keep it only if
+    it is proven spot/onchain trading open to everyone (classify.judge_event).
+
+    Returns the records to publish and updates `held` — the memory of what was not
+    published and why, stored in data.json under "held_back":
+      rejected  = proven unwanted; never looked at again (until the rules change)
+      unproven  = page unreadable or silent; checked again on the next scan
     """
     th = cfg.get("thresholds", {})
-    budget = int(th.get("deriv_check_cap", 30))
+    budget = int(th.get("deriv_check_cap", 60))
     skip = [h.lower() for h in (th.get("deriv_check_skip_hosts") or [])]
-    retry = dt.timedelta(days=float(th.get("deriv_recheck_unreadable_days", 3)))
+    trusted = th.get("spot_trusted_url_parts") or []
     delay = float(th.get("detail_fetch_delay_sec", 0.6))
+    out = []
 
     for r in records:
-        if r.get("type") == "mixed":
-            r["futures_track"] = True
-        state = r.get("deriv_check")
-        # pages read by an older version of this check are read once more, so the
-        # newer chance-only test reaches comps that were already marked clean
-        if state in ("clean", "futures") and r.get("page_check_v", 1) >= PAGE_CHECK_VERSION:
+        post = r.pop("post_text", None)
+        if r.get("spot_check") == "ok" and r.get("page_check_v") == PAGE_CHECK_VERSION:
+            out.append(r)
             continue
-        if state == "unreadable":
-            last = _parse_iso(r.get("deriv_checked_utc"))
-            if last and now - last < retry:
-                continue
         url = r.get("official_link") or ""
         host = fetchers.host_of(url)
-        if not url.startswith("http") or any(host == h or host.endswith("." + h) for h in skip):
-            continue
-        if budget <= 0:
-            break
-        html = _PAGE_CACHE.get(url)
-        if html is None:
-            budget -= 1
-            binance = fetchers.fetch_binance_article(url, cfg)
-            html = (("<html><body><article>" + _html_escape(binance[0]) + "</article></body></html>")
-                    if binance else fetchers.fetch_detail_fast(url, cfg))
-            time.sleep(delay)
-        r["deriv_checked_utc"] = iso(now)
-        text = parsers.article_text(html) if html else ""
-        if len(text) < 300:
-            r["deriv_check"] = "unreadable"
-            continue
-        r["page_check_v"] = PAGE_CHECK_VERSION
-        found = classify.derivative_page_evidence(text, cfg)
-        if found:
-            r["deriv_check"] = "futures"
-            r["deriv_evidence"] = ", ".join(found[:3])
-            r["futures_track"] = True
+        text = ""
+        if r.get("type") == "mixed":
+            verdict, reason = "rejected", "mixes spot with futures"
+        elif any(t in url for t in trusted):
+            verdict, reason = "ok", "onchain swap event (OKX Boost)"
         else:
-            r["deriv_check"] = "clean"
-        # rewards by luck with no ranking at all -> not a trading competition
-        chance = classify.chance_only_evidence(text, cfg)
-        if chance:
-            r["not_competition"] = f"chance-based rewards ('{chance}'), no ranking"
-    return records
+            if url.startswith("http") and not any(host == h or host.endswith("." + h) for h in skip):
+                html = _PAGE_CACHE.get(url)
+                if html is None and budget > 0:
+                    budget -= 1
+                    binance = fetchers.fetch_binance_article(url, cfg)
+                    html = (("<html><body><article>" + _html_escape(binance[0]) + "</article></body></html>")
+                            if binance else fetchers.fetch_detail_fast(url, cfg))
+                    time.sleep(delay)
+                text = parsers.article_text(html) if html else ""
+            if len(text) < 300:
+                text = ""
+            # the Telegram post describes the event too, and may be all there is
+            if post or "Telegram" in (r.get("source") or ""):
+                text = f"{post or r.get('name', '')}\n{text}"
+            if text:
+                verdict, reason = classify.judge_event(r.get("name", ""), text, cfg)
+            else:
+                # the title alone can still prove an event unwanted, never wanted
+                verdict, reason = "unproven", "event page could not be read"
+        if verdict == "ok":
+            r["spot_check"] = "ok"
+            r["spot_evidence"] = reason
+            r["page_check_v"] = PAGE_CHECK_VERSION
+            r["futures_track"] = False
+            for k in ("deriv_check", "deriv_checked_utc", "deriv_evidence"):
+                r.pop(k, None)
+            held.pop(r["id"], None)
+            out.append(r)
+        else:
+            held[r["id"]] = {"id": r["id"], "name": r.get("name"), "venue": r.get("venue"),
+                             "official_link": url, "verdict": verdict, "reason": reason,
+                             "v": PAGE_CHECK_VERSION, "last_seen_utc": iso(now)}
+            print(f"[verify] {verdict}: {r.get('venue')} | {(r.get('name') or '')[:70]} | {reason}")
+    return out
 
 
-PAGE_CHECK_VERSION = 2
+def load_held(prev_data: dict, cfg, now: dt.datetime) -> dict:
+    """The remembered removals, minus ones no source has listed for a long time."""
+    keep = dt.timedelta(days=cfg.get("thresholds", {}).get("held_back_keep_days", 60))
+    return {h["id"]: h for h in prev_data.get("held_back") or []
+            if h.get("id") and now - (_parse_iso(h.get("last_seen_utc")) or now) <= keep}
+
+
+def drop_rejected(records, held: dict, now: dt.datetime):
+    """Remove events already proven unwanted, before spending any page fetch on them."""
+    out = []
+    for r in records:
+        h = held.get(r["id"])
+        if h and h.get("verdict") == "rejected" and h.get("v") == PAGE_CHECK_VERSION:
+            h["last_seen_utc"] = iso(now)
+            continue
+        out.append(r)
+    return out
 
 
 # --------------------------------------------------------------------------- #
@@ -417,12 +459,9 @@ def merge_and_retain(fresh: list, prev_data: dict, cfg: dict, now: dt.datetime):
             if p.get("smart_verdict"):
                 r["smart_verdict"] = p["smart_verdict"]
             # the page check runs once per competition — keep its verdict
-            for k in ("deriv_check", "deriv_checked_utc", "deriv_evidence",
-                      "page_check_v", "not_competition"):
+            for k in ("spot_check", "spot_evidence", "page_check_v"):
                 if p.get(k) is not None:
                     r[k] = p[k]
-            if p.get("futures_track"):
-                r["futures_track"] = True
         fresh_by_id[r["id"]] = r
 
     # retain previous items that dropped off this scan but shouldn't disappear yet
@@ -443,7 +482,10 @@ def merge_and_retain(fresh: list, prev_data: dict, cfg: dict, now: dt.datetime):
             # promos saved before a filter tightening) gets purged instead of lingering
             v = classify.classify_item(p.get("name", ""), "", cfg,
                                        link=p.get("official_link") or "")
-            if v["keep"]:
+            # Only the name is stored, not the full text, so "no include keyword"
+            # proves nothing here: OKX X Launch cards ("Saturn X Launch") vanished
+            # whenever OKX failed to load for one scan. Real exclusions still apply.
+            if v["keep"] or v["reason"].startswith("no include keyword"):
                 fresh_by_id[pid] = p
 
     return retention_filter(list(fresh_by_id.values()), cfg, now)
@@ -544,6 +586,8 @@ def run_once(cfg, sources, out_dir, dry_run=False):
               f"raw={h.get('seen_raw',0)} newest={h.get('newest_item_date')}")
 
     all_records = dedup(all_records)
+    held = load_held(prev_data, cfg, now)
+    all_records = drop_rejected(all_records, held, now)
 
     # free date hunting (every scan, for anything without confirmed dates)
     all_records = hunt_dates(all_records, cfg)
@@ -557,10 +601,8 @@ def run_once(cfg, sources, out_dir, dry_run=False):
     # re-apply retention: re-read dates can reveal a competition ended long ago
     merged = retention_filter(merged, cfg, now)
 
-    # read each competition's own page once for a hidden futures/margin track
-    merged = check_derivative_tracks(merged, cfg, now)
-    # pages that turned out to be luck-based promos, not competitions
-    merged = [c for c in merged if not c.get("not_competition")]
+    # publish only what is proven spot and open to everyone
+    merged = verify_records(merged, held, cfg, now)
 
     # is_new via seen memory
     new_ids = []
@@ -581,6 +623,7 @@ def run_once(cfg, sources, out_dir, dry_run=False):
         "timezone": cfg.get("timezone", "Asia/Karachi"),
         "smart_configured": smart.is_configured(),
         "competitions": merged,
+        "held_back": sorted(held.values(), key=lambda h: h.get("last_seen_utc") or "", reverse=True),
         "source_health": health,
     }
 

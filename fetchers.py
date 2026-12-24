@@ -19,6 +19,8 @@ import time
 import datetime as dt
 from urllib.parse import urlparse, urlencode
 
+import html as _html
+
 import requests
 
 UTC = dt.timezone.utc
@@ -307,7 +309,8 @@ def fetch_binance_article(url: str, cfg: dict, timeout: float = 10.0):
         walk(json.loads(body) if isinstance(body, str) else body)
     except (ValueError, TypeError):
         return None
-    text = re.sub(r"[ \t]+", " ", " ".join(parts))
+    # the API's text carries raw "&nbsp;" entities that split phrases and dates
+    text = re.sub(r"[ \t\xa0]+", " ", _html.unescape(" ".join(parts)))
     pub = None
     try:
         if data.get("publishDate"):
