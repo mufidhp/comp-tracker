@@ -271,7 +271,7 @@ def _html_escape(s: str) -> str:
 
 # bump when the page rules change: every live event is then read once more, and
 # every remembered removal is reconsidered
-PAGE_CHECK_VERSION = 3
+PAGE_CHECK_VERSION = 4
 
 
 def verify_records(records, held: dict, cfg, now: dt.datetime):

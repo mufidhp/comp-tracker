@@ -185,6 +185,12 @@ date_cases:
 # Pages that pay by luck with no ranking are not competitions; a ranked
 # competition with a side draw is.
 chance_cases:
+  - name: "Bitget onchain round 143 — mystery boxes + fixed rewards; 'ranking' only in the fine print"
+    expect_chance: true
+    text: "Trade any coin on the BSC during the promotion to unlock Mystery Boxes. Reach trading volume milestones to get guaranteed rewards. New-user rewards and trading leaderboard rewards will be distributed within seven working days after the promotion ends. Only users with positive PnL are eligible for ranking."
+  - name: "Bitget onchain round 142 — mystery boxes AND a real leaderboard: keep"
+    expect_chance: false
+    text: "Trade to open Mystery Boxes. Trading leaderboard: registered users are ranked by their total trading volume in designated coins. 51st-100th 95. New-user rewards and trading leaderboard rewards will be distributed within seven working days. Only users with positive PnL are eligible for ranking."
   - name: "KuCoin VAYLA — random lucky wallets, no ranking"
     expect_chance: true
     text: "Event Period: From 08:00 on May 29, 2026 to 08:00 on June 28, 2026 (UTC). After the campaign ends, 3,000 lucky high-quality wallets will be randomly selected from all users who complete all of the following tasks. Tasks: Complete Social tasks; Swap at least $200 on BNB Smart Chain."
@@ -280,7 +286,7 @@ blocked_cases:
   - {venue: "HTX", expect_blocked: true}
   - {venue: "CoinEx", expect_blocked: true}
   - {venue: "BitMart", expect_blocked: true}
-  - {venue: "Kraken", link: "https://www.kraken.com/competitions/x", expect_blocked: true}
+  - {venue: "Kraken", link: "https://www.kraken.com/competitions/x", expect_blocked: false}
   - {venue: "Binance", link: "https://www.binance.com/en/support/announcement/1", expect_blocked: false}
   - {venue: "Binance Alpha", expect_blocked: false}
   - {venue: "Bitget", expect_blocked: false}
@@ -311,7 +317,7 @@ card_cases:
   - name: "BuyCrypt: only live spot/dex cards from allowed venues with an organiser link"
     venue: aggregator
     url: "https://buycrypt.com/trading-competitions/"
-    expect_names: ["Binance Spot Trading Tournament Season 19", "Binance Wallet On-Chain Trade & Win Season 9"]
+    expect_names: ["Binance Spot Trading Tournament Season 19", "Binance Wallet On-Chain Trade & Win Season 9", "Kraken xStocks Trading Challenge"]
     html: |
       <article class="tc-card ev active" data-g="now" data-mk="spot" data-org="binance"><h3>Binance Spot Trading Tournament Season 19</h3><div class="ev-pool"><span class="v num">up to $200K</span></div><dl class="ev-kv"><div><dt>Dates</dt><dd>Dec 23 – Dec 30, 2026</dd></div></dl><a class="ev-go" href="https://www.binance.com/en/support/announcement/detail/b1">go</a></article>
       <article class="tc-card ev" data-g="now" data-mk="dex" data-org="binance"><h3>Binance Wallet On-Chain Trade &amp; Win Season 9</h3><a class="ev-go" href="https://www.binance.com/en/support/announcement/detail/b2">go</a></article>
@@ -321,6 +327,19 @@ card_cases:
       <article class="tc-card ev" data-g="now" data-mk="spot" data-org="kraken"><h3>Kraken xStocks Trading Challenge</h3><a class="ev-go" href="https://www.kraken.com/competitions/x">go</a></article>
       <article class="tc-card ev" data-g="ended" data-mk="spot" data-org="binance"><h3>Binance Spot Trading Tournament Season 18</h3><a class="ev-go" href="https://www.binance.com/en/support/announcement/detail/b3">go</a></article>
       <article class="tc-card ev" data-g="soon" data-mk="spot" data-org="bingx"><h3>BingX Spot Trading Ranking Competition</h3></article>
+
+  - name: "Kraken blog: trading challenges become candidates, sweepstakes and bonuses do not"
+    venue: Kraken
+    url: "https://blog.kraken.com/category/product/promotions"
+    expect_names: ["Compete for up to $100,000 in the xStocks Trading Challenge on Kraken Pro", "Trade ANTx on Kraken Pro, with $5,000 in prizes"]
+    html: |
+      <a href="/product/promotions/100000-kraken-pro-xstocks-trading-challenge"><img alt=""/></a>
+      <a href="/product/promotions/100000-kraken-pro-xstocks-trading-challenge"><p>Compete for up to $100,000 in the xStocks Trading Challenge on Kraken Pro</p><p>Compete for up to $100,000 in the xStocks Trading Challenge on Kraken Pro</p></a>
+      <a href="/product/promotions/antx-trading-challenge"><p>Trade ANTx on Kraken Pro, with $5,000 in prizes</p></a>
+      <a href="/product/promotions/the-5m-usdg-kraken-futures-challenge"><p>The $5,000,000 USDG Kraken Futures Challenge: one leaderboard</p></a>
+      <a href="/product/promotions/50k-kraken-prop-holiday-sweepstakes"><p>Unwrap $50,000 in cash with the Kraken Prop holiday sweepstakes</p></a>
+      <a href="/product/promotions/bstocks-for-xstocks-exchange-bonus"><p>Exchange your bStocks for xStocks and get a 0.25% monthly promotional bonus, paid in xStocks</p></a>
+      <a href="/product/some-news"><p>SN53 is available for trading!</p></a>
 
   - name: "Whitewallet: a dated swap tournament kept; finished, undated and holding cards not"
     venue: Whitewallet

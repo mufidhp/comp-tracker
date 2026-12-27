@@ -1245,6 +1245,44 @@ def _extract_buycrypt(payload, source, cfg):
     return out
 
 
+_KRAKEN_EVENT = re.compile(r"\b(?:challenge|competition|contest|tournament|championship|cup|"
+                           r"showdown|trade|trading)\b", re.I)
+
+
+def _extract_kraken(payload, source, cfg):
+    """
+    Kraken's blog, "Promotions" category (kraken.com/competitions itself refuses
+    automated readers). Links only: each article states the full rules, and the page
+    check decides — most Kraken challenges are futures and are rejected there.
+    """
+    titles = {}
+    for a in _soup(payload).find_all("a", href=True):
+        url = clean_url(urljoin("https://blog.kraken.com/", a["href"]))
+        if "/product/promotions/" not in url:
+            continue
+        # the card repeats its title for small and large screens
+        text = next(iter(a.stripped_strings), "")
+        if len(text) > len(titles.get(url, "")):
+            titles[url] = text
+    out = []
+    for url, title in titles.items():
+        slug = url.rsplit("/", 1)[-1].replace("-", " ")
+        if (not title or not _KRAKEN_EVENT.search(f"{title} {slug}")
+                or re.search(r"sweepstakes|giveaway|predict", f"{title} {slug}", re.I)):
+            out.append({"name": title or slug, "url": url, "skip": True})
+            continue
+        prize = _guess_prize(title)
+        if prize and re.search(r"\bup to\s+" + re.escape(prize), title, re.I):
+            prize = f"up to {prize}"
+        out.append({
+            "name": title[:140], "url": url, "body": f"{title} trading competition",
+            "prize": prize, "published_utc": None, "venue": "Kraken",
+            "structure": "Kraken Pro challenge — check in the rules whether you must enroll "
+                         "before trading and how the prize pool is set",
+        })
+    return out
+
+
 _WW_ACTIVITY = re.compile(r"\b(?:swaps?|swapping|trad(?:e|es|ing))\b", re.I)
 
 
@@ -1358,6 +1396,8 @@ def parse_source(source: dict, payload: str, cfg: dict):
         return _extract_bitget_wallet_blog(payload, source, cfg)
     if venue == "Bitget" and "/events" in (source.get("url") or ""):
         return _extract_bitget_events(payload, source, cfg)
+    if venue == "Kraken":
+        return _extract_kraken(payload, source, cfg)
     if venue == "Whitewallet":
         return _extract_whitewallet(payload, source, cfg)
     if venue == "aggregator" and "buycrypt.com" in (source.get("url") or ""):

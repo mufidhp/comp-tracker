@@ -155,6 +155,8 @@ def chance_only_evidence(page_text: str, cfg: dict) -> str | None:
         return None
 
     hit = first(f.get("chance_page_phrases"))
+    for p in f.get("ranking_boilerplate") or []:
+        page_text = re.sub(p, " ", page_text or "", flags=re.I)
     if hit and not first(f.get("ranking_page_phrases")):
         return hit
     return None

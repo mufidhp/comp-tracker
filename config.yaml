@@ -221,6 +221,12 @@ filter:
     - 'activity attempts?'
     - 'each attempt'
     - 'spin the wheel'
+  # Standard fine print that says "ranking" / "leaderboard" on pages that have none.
+  # It is ignored when looking for a ranking (Bitget onchain round 143: mystery
+  # boxes + fixed rewards, no leaderboard, but its notes mention both words).
+  ranking_boilerplate:
+    - 'eligible for (?:the )?ranking'
+    - '(?:trading )?leaderboard rewards? will be (?:distributed|issued|sent|credited)'
   ranking_page_phrases:
     - '\brank(?:s|ed|ing|ings)?\b'
     - '\bleaderboard\b'
@@ -418,10 +424,9 @@ blocked_venues:
   KuCoin: "restricted"
   KuCoin Web3 Wallet: "restricted"
   HTX: "restricted"
-  Kraken: "availability not confirmed"
   CoinEx: "exchange closed (withdrawals ended 22 Dec 2026)"
   BitMart: "exchange closed (trading ended 26 Aug 2026)"
-blocked_hosts: [kucoin.com, htx.com, kraken.com, coinex.com, bitmart.com]
+blocked_hosts: [kucoin.com, htx.com, coinex.com, bitmart.com]
 
 # ---------------------------------------------------------------------
 # PAYOUT EVIDENCE shown on each competition. It is about the venue's PAST
