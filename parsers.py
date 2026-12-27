@@ -597,6 +597,10 @@ _PRIZE_TOKEN_STOP = {"JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SE
                      "PM", "APR", "USD", "IN", "TO", "OF", "THE", "AND", "FOR", "WIN"}
 
 
+# "Nov 19, 2026 Trade ..." — a post date in front of a title is not a prize
+_LEAD_DATE = re.compile(r"^\s*[A-Za-z]{3,9}\.?\s+\d{1,2},?\s+20\d\d\s+")
+
+
 def _guess_prize(text: str):
     m = _PRIZE_RE.search(text or "")
     if m:
@@ -1370,6 +1374,32 @@ def parse_source(source: dict, payload: str, cfg: dict):
 # --------------------------------------------------------------------------- #
 #  Build normalized records (classify + dates + identity)
 # --------------------------------------------------------------------------- #
+_ROUND_PERIOD = re.compile(
+    r"\b(\d)(?:st|nd|rd|th)\s+[^:]{1,30}?\bTrading Competition Promotion Period:\s*"
+    r"(20\d\d-\d\d-\d\d \d\d:\d\d)\s*\(UTC\)\s*to\s*(20\d\d-\d\d-\d\d \d\d:\d\d)\s*\(UTC\)", re.I)
+
+
+def extract_rounds(text: str, start_utc: str | None, end_utc: str | None) -> list:
+    """
+    Separate rounds inside one event (Binance Alpha: "1st TRUST Trading Competition
+    Promotion Period: ... 2nd ..."), each ranked on its own. Returned only when the
+    rounds follow each other and exactly fill the event's period; otherwise [].
+    """
+    found = {}
+    for n, s, e in _ROUND_PERIOD.findall(re.sub(r"\s+", " ", text or "")):
+        found.setdefault(int(n), (s, e))
+    nums = sorted(found)
+    if len(nums) < 2 or nums != list(range(1, len(nums) + 1)):
+        return []
+    rounds = [{"start": found[n][0].replace(" ", "T") + ":00+00:00",
+               "end": found[n][1].replace(" ", "T") + ":00+00:00"} for n in nums]
+    if any(a["end"] != b["start"] for a, b in zip(rounds, rounds[1:])):
+        return []
+    if rounds[0]["start"] != start_utc or rounds[-1]["end"] != end_utc:
+        return []
+    return rounds
+
+
 def build_record(cand: dict, source: dict, cfg: dict, now_iso: str):
     name = (cand.get("name") or "").strip()
     if not name or cand.get("skip"):
@@ -1421,7 +1451,7 @@ def build_record(cand: dict, source: dict, cfg: dict, now_iso: str):
         "type": (verdict["type"] if verdict["type"] == "mixed"
                  else cand.get("force_type") or verdict["type"]),
         "futures_track": verdict["type"] == "mixed",
-        "prize": cand.get("prize"),
+        "prize": cand.get("prize") or _guess_prize(_LEAD_DATE.sub("", name)),
         "start_utc": start_utc,
         "end_utc": end_utc,
         "date_confidence": conf,

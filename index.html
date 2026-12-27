@@ -244,6 +244,9 @@
                 </sc-if>
                 <span class="tag tag-neutral">{{ item.typeLabel }}</span>
                 <span class="tag" style="{{ item.tierStyle }}">{{ item.tierLabel }}</span>
+                <sc-if value="{{ item.roundLabel }}" hint-placeholder-val="">
+                  <span class="tag tag-neutral" title="Each round has its own ranking and rewards">{{ item.roundLabel }}</span>
+                </sc-if>
                 <sc-if value="{{ item.payoutLabel }}" hint-placeholder-val="">
                   <span class="tag" title="{{ item.payoutNote }}" style="{{ item.payoutStyle }}">{{ item.payoutLabel }}</span>
                 </sc-if>
@@ -493,6 +496,10 @@ class Component extends DCLogic {
     const details=[];
     const add=(l,v)=>{ if(v!=null && String(v).trim()!=="") details.push({label:l,value:String(v)}); };
     if(c.start_utc||c.end_utc) add("Runs", this.fmt(c.start_utc)+"  →  "+this.fmt(c.end_utc,true));
+    const rounds=(c.rounds||[]).map((r,i)=>({n:i+1,end:r.end,start:r.start}));
+    if(rounds.length>1) add("Rounds", rounds.map(r=>"Round "+r.n+": "+this.fmt(r.start)+" → "+this.fmt(r.end,true)).join("  |  "));
+    const rNow=rounds.find(r=>Date.now()<Date.parse(r.end));
+    const roundLabel=(rounds.length>1 && rNow) ? ("ROUND "+rNow.n+" OF "+rounds.length+(rNow.n===rounds.length?" · LAST":" · ENDS "+this.fmt(rNow.end,true))) : "";
     add("Structure",c.structure); add("Entry",c.entry); add("Eligibility",c.eligibility); add("Fee",c.fee);
     add("Past payouts",c.payout_note);
     if(this.hasFuturesTrack(c)) add("Futures track", c.deriv_evidence ? ("found on the event page: "+c.deriv_evidence) : "spot + futures event — join only the spot part");
@@ -507,6 +514,7 @@ class Component extends DCLogic {
       futuresTrack:this.hasFuturesTrack(c),
       typeLabel:(c.type||"?").toUpperCase(),
       tierLabel:tm.label, tierStyle:tm.style,
+      roundLabel,
       payoutLabel: c.payout==="proven" ? "✓ PAYOUT PROVEN" : (c.payout==="promise" ? "PROMISE ONLY" : ""),
       payoutNote: c.payout_note||"",
       payoutStyle: c.payout==="proven"

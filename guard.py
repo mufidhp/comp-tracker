@@ -98,6 +98,32 @@ def run_cases(cfg: dict, cases: dict | None = None) -> tuple[int, list[str]]:
         if got != c["expect_names"]:
             failures.append(f"cards gave {got} but expected {c['expect_names']}: {c['name']}")
 
+    # rounds inside one event; prize read from the title; finished cards not re-added
+    for c in cases.get("round_cases") or []:
+        n += 1
+        got = [r["end"][:16] for r in parsers.extract_rounds(c["text"], c["start"], c["end"])]
+        if got != c["expect_ends"]:
+            failures.append(f"rounds {got} but expected {c['expect_ends']}: {c['text'][:60]}")
+
+    for c in cases.get("prize_cases") or []:
+        n += 1
+        r = parsers.build_record({"name": c["title"], "url": "https://x.test/a"},
+                                 {"name": "t", "venue": "Bitget"}, cfg, "2026-12-27T00:00:00+00:00")
+        if (r or {}).get("prize") != c["expect"]:
+            failures.append(f"prize {(r or {}).get('prize')} but expected {c['expect']}: {c['title'][:60]}")
+
+    for c in cases.get("finished_cases") or []:
+        n += 1
+        rec = {"id": "x", "name": "Event", "venue": "OKX Web3 Wallet", "first_seen_utc": c["now"],
+               "end_utc": None, "claim_phase": c.get("finished", True), "official_link": "https://x.test/x"}
+        prev = [dict(rec, **c["prev"])] if c.get("prev") else []
+        fresh = [] if c.get("source_down") else [rec]
+        out = scanner.merge_and_retain(fresh, {"competitions": prev}, cfg,
+                                       dt.datetime.fromisoformat(c["now"]), c.get("seen") or {})
+        got = out[0].get("end_utc") if out else "removed"
+        if got != c["expect_end"]:
+            failures.append(f"finished card: {got} but expected {c['expect_end']}: {c['name']}")
+
     for c in cases.get("payout_cases") or []:
         n += 1
         got = classify.payout_evidence(c["venue"], cfg)[0]

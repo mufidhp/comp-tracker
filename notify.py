@@ -81,6 +81,10 @@ def _chunk_and_send(header: str, blocks: list[str], footer: str = "") -> bool:
     return ok and sent_any
 
 
+def _now_iso() -> str:
+    return dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat()
+
+
 def _fmt_comp(rec: dict, cfg: dict) -> str:
     name = html.escape(rec.get("name", "")[:120])
     venue = html.escape(rec.get("venue", ""))
@@ -101,6 +105,17 @@ def _fmt_comp(rec: dict, cfg: dict) -> str:
         timing = f"{left}ends {end}{unv}"
     else:
         timing = "⚠ dates unknown — check the official page"
+
+    rounds = rec.get("rounds") or []
+    generated = _now_iso()
+    for i, rd in enumerate(rounds, 1):
+        if generated < rd["end"]:
+            if i == len(rounds):
+                timing += f"\n   round {i} of {len(rounds)} (last round)"
+            else:
+                word = "ends" if generated >= rd["start"] else "starts first, ends"
+                timing += f"\n   round {i} of {len(rounds)} {word} {_to_pkt(rd['end'], cfg)}"
+            break
 
     payout = ("✅ past payouts proven" if rec.get("payout") == "proven"
               else "payout: promise only")

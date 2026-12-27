@@ -331,3 +331,33 @@ card_cases:
       <div><h2>Upcoming</h2><div class="relative flex"><h3>Chain Swaps</h3><p>Make swaps in these chains</p><p>To be announced</p></div>
       <div class="relative flex"><h3>Top Holders Showdown</h3><p>Maintain a high balance across chains</p><p>Period: Jan 8 – Jan 22, 12:00 UTC</p><a href="/tournaments/hold">More details</a></div></div>
       <div><h2>Finished</h2><div class="relative flex"><h3>Swapper Sprint</h3><p>Make swaps in Whitewallet</p><p>Period: Dec 4 – Dec 18, 12:00 UTC</p><h4>Finished</h4><a href="/tournaments/swap">More details</a></div></div>
+
+# ---------- 27 Dec 2026 audit: OKX zombies, missing Bitget prize, Alpha rounds ----------
+finished_cases:
+  - {name: "already shown and removed: stays gone", now: "2026-12-27T07:00:00+00:00", seen: {x: "2026-11-18T12:43:12+00:00"}, expect_end: removed}
+  - {name: "re-added by the old code: removed", now: "2026-12-27T07:00:00+00:00", seen: {x: "2026-11-18T12:43:12+00:00"}, prev: {first_seen_utc: "2026-12-21T11:33:28+00:00", end_utc: "2026-12-21T11:33:28+00:00"}, expect_end: removed}
+  - {name: "re-added by the old code, page unreadable now: still removed", now: "2026-12-27T07:00:00+00:00", source_down: true, seen: {x: "2026-11-18T12:43:12+00:00"}, prev: {first_seen_utc: "2026-12-21T11:33:28+00:00", end_utc: "2026-12-21T11:33:28+00:00"}, expect_end: removed}
+  - {name: "normal ended event, page unreadable now: kept", now: "2026-12-27T07:00:00+00:00", source_down: true, seen: {x: "2026-12-10T12:00:00+00:00"}, prev: {first_seen_utc: "2026-12-10T12:00:00+00:00", end_utc: "2026-12-26T09:59:00+00:00"}, expect_end: "2026-12-26T09:59:00+00:00"}
+  - {name: "just finished: keeps its real end date", now: "2026-12-27T07:00:00+00:00", seen: {x: "2026-12-10T12:00:00+00:00"}, prev: {first_seen_utc: "2026-12-10T12:00:00+00:00", end_utc: "2026-12-26T09:59:00+00:00"}, expect_end: "2026-12-26T09:59:00+00:00"}
+  - {name: "never seen before, already finished: shown once", now: "2026-12-27T07:00:00+00:00", expect_end: "2026-12-27T07:00:00+00:00"}
+  - {name: "first seen finished, second scan: end stays fixed", now: "2026-12-27T07:00:00+00:00", seen: {x: "2026-12-26T19:00:00+00:00"}, prev: {first_seen_utc: "2026-12-26T19:00:00+00:00", end_utc: "2026-12-26T19:00:00+00:00"}, expect_end: "2026-12-26T19:00:00+00:00"}
+  - {name: "same page live again as a new event: kept", now: "2026-12-27T07:00:00+00:00", finished: false, seen: {x: "2026-11-01T00:00:00+00:00"}, expect_end: null}
+
+prize_cases:
+  - {title: "Onchain trading challenge round 143 (BSC)—register and trade to share 50,000 USDT", expect: "50,000 USDT"}
+  - {title: "Onchain trading challenge round 142 (SOL)—Mystery Boxes and leaderboard rewards", expect: null}
+  - {title: "Sep 10, 2026 NEAR trading competition is live", expect: null}
+
+round_cases:
+  - text: "1st TRUST Trading Competition Promotion Period: 2026-12-23 13:00 (UTC) to 2026-12-30 13:00 (UTC) 2nd TRUST Trading Competition Promotion Period: 2026-12-30 13:00 (UTC) to 2027-01-06 13:00 (UTC) Day 1 1st TRUST Trading Competition Promotion Period: 2026-12-23 13:00 to 2026-12-24 13:00"
+    start: "2026-12-23T13:00:00+00:00"
+    end: "2027-01-06T13:00:00+00:00"
+    expect_ends: ["2026-12-30T13:00", "2027-01-06T13:00"]
+  - text: "Sprint Reward Trading Volume Round 1 Statistical Period: 2026-12-23 10:00 (UTC) to 2026-12-25 10:00 (UTC) Round 2 Statistical Period: 2026-12-25 10:01 (UTC) to 2026-12-27 10:00 (UTC)"
+    start: "2026-12-23T10:00:00+00:00"
+    end: "2026-12-30T10:00:00+00:00"
+    expect_ends: []
+  - text: "1st X Trading Competition Promotion Period: 2026-12-23 13:00 (UTC) to 2026-12-30 13:00 (UTC) 2nd X Trading Competition Promotion Period: 2027-01-02 13:00 (UTC) to 2027-01-06 13:00 (UTC)"
+    start: "2026-12-23T13:00:00+00:00"
+    end: "2027-01-06T13:00:00+00:00"
+    expect_ends: []

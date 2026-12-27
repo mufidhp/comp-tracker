@@ -443,6 +443,7 @@ def hunt_dates(records, cfg, only_old_parser=False):
             r["start_utc"] = s or r.get("start_utc")
             r["end_utc"] = e
             r["date_confidence"] = conf
+            r["rounds"] = parsers.extract_rounds(text, r["start_utc"], e)
         elif s and not r.get("start_utc"):
             r["start_utc"] = s
     return records
@@ -451,7 +452,25 @@ def hunt_dates(records, cfg, only_old_parser=False):
 # --------------------------------------------------------------------------- #
 #  Merge with previous data.json — protect Mode-B enrichment + retention
 # --------------------------------------------------------------------------- #
-def merge_and_retain(fresh: list, prev_data: dict, cfg: dict, now: dt.datetime):
+def _already_aged_out(r: dict, p: dict | None, seen: dict) -> bool:
+    """
+    A finished card that was already shown and removed. OKX keeps finished events on
+    its page for weeks without an end date; after the 7-day retention removed one, the
+    next scan re-added it as "ended just now", again and again (Market Spotlight ended
+    27 Nov and still showed "ended 21 Dec").
+    """
+    if not r.get("claim_phase") or r.get("end_utc") or r["id"] not in seen:
+        return False
+    if p is None:
+        return True
+    # re-added by the old code: first seen already finished, long after the real first time
+    first, orig = _parse_iso(p.get("first_seen_utc")), _parse_iso(seen[r["id"]])
+    return bool(first and orig and p.get("first_seen_utc") == p.get("end_utc")
+                and first - orig > dt.timedelta(days=1))
+
+
+def merge_and_retain(fresh: list, prev_data: dict, cfg: dict, now: dt.datetime,
+                     seen: dict | None = None):
     th = cfg.get("thresholds", {})
     retention = dt.timedelta(days=th.get("retention_days", 7))
     absent_drop = dt.timedelta(days=th.get("absent_drop_days", 7))
@@ -462,6 +481,9 @@ def merge_and_retain(fresh: list, prev_data: dict, cfg: dict, now: dt.datetime):
     for r in fresh:
         r["last_seen_utc"] = now_iso
         p = prev.get(r["id"])
+        if _already_aged_out(r, p, seen or {}):
+            prev.pop(r["id"], None)
+            continue
         # A card the venue shows as finished (OKX "Claimable in" / "Claim ongoing")
         # but without its end date: it ended no later than the first scan that
         # saw it finished. Keep that moment fixed across scans — otherwise "end =
@@ -485,6 +507,9 @@ def merge_and_retain(fresh: list, prev_data: dict, cfg: dict, now: dt.datetime):
                 r["date_confidence"] = "confirmed"
             if p.get("smart_verdict"):
                 r["smart_verdict"] = p["smart_verdict"]
+            # page not readable this time: keep the known rounds of the same period
+            if not r.get("rounds") and p.get("rounds") and p.get("end_utc") == r.get("end_utc"):
+                r["rounds"] = p["rounds"]
             # the page check runs once per competition — keep its verdict
             for k in ("spot_check", "spot_evidence", "page_check_v"):
                 if p.get(k) is not None:
@@ -497,6 +522,8 @@ def merge_and_retain(fresh: list, prev_data: dict, cfg: dict, now: dt.datetime):
             continue
         if classify.blocked_reason(p.get("venue"), p.get("official_link"), cfg):
             continue
+        if _already_aged_out(dict(p, end_utc=None), p, seen or {}):
+            continue                       # its source may be unreadable right now
         end = _parse_iso(p.get("end_utc"))
         last_seen = _parse_iso(p.get("last_seen_utc")) or _parse_iso(p.get("first_seen_utc")) or now
         keep = False
@@ -624,7 +651,7 @@ def run_once(cfg, sources, out_dir, dry_run=False):
     all_records = hunt_dates(all_records, cfg)
 
     # merge with previous (protect Mode B) + retention
-    merged = merge_and_retain(all_records, prev_data, cfg, now)
+    merged = merge_and_retain(all_records, prev_data, cfg, now, seen)
     # dedup AGAIN post-merge: a retained old record (different id/url) can duplicate
     # a fresh one — e.g. the aggregator's short title vs the venue's full title.
     merged = dedup(merged)
