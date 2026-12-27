@@ -121,6 +121,10 @@ verdict_cases:
 
 # How many cards must remain after duplicate removal
 dedup_cases:
+  # 27 Dec 2026: TRUST was swallowed by APR because only the coin differs
+  - {names: ["Binance Alpha Trading Competition: Trade Capricorn (APR) and Share $200K Worth of Rewards (2026-12-24)", "Binance Alpha Trading Competition: Trade Intuition (TRUST) and Share $200K Worth of Rewards (2026-12-23)"], expect: 2}
+  - {names: ["CandyBomb x STRATO: Trade to share 75,000 USDT", "CandyBomb x STRAX: Trade to share 75,000 USDT"], expect: 2}
+  - {names: ["Binance Alpha Trading Competition: Trade Zest Protocol (ZEST) and Share $200K Worth of Rewards", "Binance Alpha trading competition: trade Zest Protocol (ZEST) and share $200K worth of rewards!"], expect: 1}
   - {expect: 2, names: ["Onchain trading challenge round 142 (SOL)", "Onchain trading challenge round 143 (SOL)"]}
   - {expect: 2, names: ["Spot Trading Tournament Season 16: Trade to Share Up to 400 BNB Token Vouchers", "Spot Trading Tournament Season 17: Trade to Share Up to 400 BNB Token Vouchers"]}
   - {expect: 2, names: ["Candybomb Carnival (Episode 13): Trade to share 60,000 USDT", "Candybomb Carnival (Episode 15): Trade to share 60,000 USDT"]}
@@ -265,3 +269,65 @@ page_cases:
       to reach the trading volume thresholds. The top 100 users by swap volume share 3,000 USDT. Only swaps made inside
       KuCoin Web3 Wallet count; wash trading leads to disqualification. Rewards are airdropped to the wallet address used.</p>
       </div></article></body></html>
+
+# ---------- 27 Dec 2026: Binance news section, blocked venues, calendars, payout label ----------
+blocked_cases:
+  - {venue: "KuCoin", expect_blocked: true}
+  - {venue: "kucoin", expect_blocked: true}
+  - {venue: "KuCoin Web3 Wallet", expect_blocked: true}
+  - {venue: "Unknown", link: "https://www.kucoin.com/campaigns/x", expect_blocked: true}
+  - {venue: "Huobi", expect_blocked: true}
+  - {venue: "HTX", expect_blocked: true}
+  - {venue: "CoinEx", expect_blocked: true}
+  - {venue: "BitMart", expect_blocked: true}
+  - {venue: "Kraken", link: "https://www.kraken.com/competitions/x", expect_blocked: true}
+  - {venue: "Binance", link: "https://www.binance.com/en/support/announcement/1", expect_blocked: false}
+  - {venue: "Binance Alpha", expect_blocked: false}
+  - {venue: "Bitget", expect_blocked: false}
+  - {venue: "Trust Wallet", expect_blocked: false}
+  - {venue: "Whitewallet", expect_blocked: false}
+  - {venue: "Unknown", link: "https://notkucoin.com/x", expect_blocked: false}
+
+payout_cases:
+  - {venue: "Trust Wallet", expect: proven}
+  - {venue: "Binance Alpha", expect: promise}
+  - {venue: "Some New Venue", expect: promise}
+
+url_cases:
+  - {url: "https://www.binance.com/en/support/announcement/detail/abc123", expect: "https://www.binance.com/en/support/announcement/abc123"}
+  - {url: "https://www.bitget.com/support/articles/detail/1?utm_source=x", expect: "https://www.bitget.com/support/articles/detail/1"}
+
+card_cases:
+  - name: "Binance news section: Alpha competitions kept, news dropped"
+    venue: Binance
+    url: "https://www.binance.com/x?catalogId=49"
+    expect_names: ["Binance Alpha Trading Competition: Trade Intuition (TRUST) and Share $200K Worth of Rewards (2026-12-23)"]
+    html: |
+      {"data":{"catalogs":[{"articles":[
+      {"code":"a1","title":"Binance Alpha Trading Competition: Trade Intuition (TRUST) and Share $200K Worth of Rewards (2026-12-23)","releaseDate":1798030800000},
+      {"code":"a2","title":"Important Notice: Anthropic IPO xStocks Campaign on Binance Wallet - Update and Next Steps","releaseDate":1798030800000},
+      {"code":"a3","title":"Binance Completes Integration of USDC on a New Network","releaseDate":1798030800000}]}]}}
+
+  - name: "BuyCrypt: only live spot/dex cards from allowed venues with an organiser link"
+    venue: aggregator
+    url: "https://buycrypt.com/trading-competitions/"
+    expect_names: ["Binance Spot Trading Tournament Season 19", "Binance Wallet On-Chain Trade & Win Season 9"]
+    html: |
+      <article class="tc-card ev active" data-g="now" data-mk="spot" data-org="binance"><h3>Binance Spot Trading Tournament Season 19</h3><div class="ev-pool"><span class="v num">up to $200K</span></div><dl class="ev-kv"><div><dt>Dates</dt><dd>Dec 23 – Dec 30, 2026</dd></div></dl><a class="ev-go" href="https://www.binance.com/en/support/announcement/detail/b1">go</a></article>
+      <article class="tc-card ev" data-g="now" data-mk="dex" data-org="binance"><h3>Binance Wallet On-Chain Trade &amp; Win Season 9</h3><a class="ev-go" href="https://www.binance.com/en/support/announcement/detail/b2">go</a></article>
+      <article class="tc-card ev" data-g="now" data-mk="futures spot" data-org="bybit"><h3>Bybit WSOT 2027</h3><a class="ev-go" href="https://announcements.bybit.com/en/article/1">go</a></article>
+      <article class="tc-card ev" data-g="now" data-mk="futures" data-org="toobit"><h3>Toobit Xmas Trading Matchup</h3><a class="ev-go" href="https://www.toobit.com/x">go</a></article>
+      <article class="tc-card ev" data-g="now" data-mk="spot" data-org="kucoin"><h3>KuCoin Spot Trading Contest</h3><a class="ev-go" href="https://www.kucoin.com/campaigns/x">go</a></article>
+      <article class="tc-card ev" data-g="now" data-mk="spot" data-org="kraken"><h3>Kraken xStocks Trading Challenge</h3><a class="ev-go" href="https://www.kraken.com/competitions/x">go</a></article>
+      <article class="tc-card ev" data-g="ended" data-mk="spot" data-org="binance"><h3>Binance Spot Trading Tournament Season 18</h3><a class="ev-go" href="https://www.binance.com/en/support/announcement/detail/b3">go</a></article>
+      <article class="tc-card ev" data-g="soon" data-mk="spot" data-org="bingx"><h3>BingX Spot Trading Ranking Competition</h3></article>
+
+  - name: "Whitewallet: a dated swap tournament kept; finished, undated and holding cards not"
+    venue: Whitewallet
+    url: "https://whitewallet.app/tournaments"
+    expect_names: ["Whitewallet tournament: Solana Sprint"]
+    html: |
+      <div><h2>Live</h2><div class="relative flex"><h3>Solana Sprint</h3><p>Make swaps in Whitewallet, grow your trading volume, rise up the leaderboard</p><p><span>Period: Jan 8 – Jan 22, 12:00 UTC</span></p><a href="/tournaments/solana">More details</a></div></div>
+      <div><h2>Upcoming</h2><div class="relative flex"><h3>Chain Swaps</h3><p>Make swaps in these chains</p><p>To be announced</p></div>
+      <div class="relative flex"><h3>Top Holders Showdown</h3><p>Maintain a high balance across chains</p><p>Period: Jan 8 – Jan 22, 12:00 UTC</p><a href="/tournaments/hold">More details</a></div></div>
+      <div><h2>Finished</h2><div class="relative flex"><h3>Swapper Sprint</h3><p>Make swaps in Whitewallet</p><p>Period: Dec 4 – Dec 18, 12:00 UTC</p><h4>Finished</h4><a href="/tournaments/swap">More details</a></div></div>

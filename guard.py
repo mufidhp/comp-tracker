@@ -81,6 +81,34 @@ def run_cases(cfg: dict, cases: dict | None = None) -> tuple[int, list[str]]:
             failures.append(f"gate said {got} but expected {c['expect']}: "
                             f"\"{(c.get('title') or c['text'])[:60]}\" ({why})")
 
+    # restricted / closed venues never reach the page, whichever source lists them
+    for c in cases.get("blocked_cases") or []:
+        n += 1
+        got = bool(classify.blocked_reason(c["venue"], c.get("link") or "", cfg))
+        if got != bool(c["expect_blocked"]):
+            failures.append(f"venue {'blocked' if got else 'allowed'} but expected the "
+                            f"opposite: {c['venue']} {c.get('link') or ''}")
+
+    # calendar / wallet pages: which cards become candidates
+    for c in cases.get("card_cases") or []:
+        n += 1
+        src = {"name": "t", "venue": c["venue"], "method": "html", "url": c["url"]}
+        got = [r["name"] for r in (parsers.build_record(x, src, cfg, "2026-12-27T00:00:00+00:00")
+                                   for x in parsers.parse_source(src, c["html"], cfg)) if r]
+        if got != c["expect_names"]:
+            failures.append(f"cards gave {got} but expected {c['expect_names']}: {c['name']}")
+
+    for c in cases.get("payout_cases") or []:
+        n += 1
+        got = classify.payout_evidence(c["venue"], cfg)[0]
+        if got != c["expect"]:
+            failures.append(f"payout label {got} but expected {c['expect']}: {c['venue']}")
+
+    for c in cases.get("url_cases") or []:
+        n += 1
+        if parsers.clean_url(c["url"]) != c["expect"]:
+            failures.append(f"url became {parsers.clean_url(c['url'])}: {c['url']}")
+
     for c in cases.get("okx_cases") or []:
         n += 1
         cards = parsers._extract_okx_web3(c["html"], {"venue": "OKX Web3 Wallet"}, cfg)

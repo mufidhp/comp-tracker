@@ -178,6 +178,19 @@ def _round_extra(extra: set) -> bool:
     return False
 
 
+_TICKER_RE = re.compile(r"\b[A-Z][A-Z0-9]{1,9}\b")
+
+
+def _different_coin(a: str, b: str) -> bool:
+    """
+    True if each title names a ticker the other one doesn't. Series titles differ
+    only in the coin ("Trade Capricorn (APR) and Share $200K" / "Trade Intuition
+    (TRUST) and Share $200K" are 90%+ alike) and were merged into one event.
+    """
+    ta, tb = set(_TICKER_RE.findall(a or "")), set(_TICKER_RE.findall(b or ""))
+    return bool(ta - tb) and bool(tb - ta)
+
+
 _ROUND_NO = re.compile(r"(?:\b(?:round|phase|season|part|edition|episode|week|vol)\b|#)\W{0,3}"
                        r"(\d{1,4}|[ivx]{1,5})\b", re.I)
 
@@ -207,7 +220,8 @@ def dedup(records: list) -> list:
         rt = _name_tokens(r.get("name"))
         rname = (r.get("name") or "").lower()
         for k in kept:
-            if k["venue"] != r["venue"] or _different_round(k.get("name"), r.get("name")):
+            if (k["venue"] != r["venue"] or _different_round(k.get("name"), r.get("name"))
+                    or _different_coin(k.get("name"), r.get("name"))):
                 continue
             kt = _name_tokens(k.get("name"))
             small, big = (rt, kt) if len(rt) <= len(kt) else (kt, rt)
@@ -321,6 +335,7 @@ def verify_records(records, held: dict, cfg, now: dt.datetime):
         else:
             held[r["id"]] = {"id": r["id"], "name": r.get("name"), "venue": r.get("venue"),
                              "official_link": url, "verdict": verdict, "reason": reason,
+                             "source": r.get("source"),
                              "v": PAGE_CHECK_VERSION, "last_seen_utc": iso(now)}
             print(f"[verify] {verdict}: {r.get('venue')} | {(r.get('name') or '')[:70]} | {reason}")
     return out
@@ -330,7 +345,19 @@ def load_held(prev_data: dict, cfg, now: dt.datetime) -> dict:
     """The remembered removals, minus ones no source has listed for a long time."""
     keep = dt.timedelta(days=cfg.get("thresholds", {}).get("held_back_keep_days", 60))
     return {h["id"]: h for h in prev_data.get("held_back") or []
-            if h.get("id") and now - (_parse_iso(h.get("last_seen_utc")) or now) <= keep}
+            if h.get("id") and now - (_parse_iso(h.get("last_seen_utc")) or now) <= keep
+            and not classify.blocked_reason(h.get("venue"), h.get("official_link"), cfg)}
+
+
+def new_leads(held: dict, known_ids: set) -> list:
+    """
+    Events only the cross-check calendar knows about and whose own page could not
+    prove them. They are not published; each is mentioned once so nothing is missed
+    silently.
+    """
+    return [h for h in held.values()
+            if h.get("verdict") == "unproven" and h["id"] not in known_ids
+            and "cross-check" in (h.get("source") or "")]
 
 
 def drop_rejected(records, held: dict, now: dt.datetime):
@@ -468,6 +495,8 @@ def merge_and_retain(fresh: list, prev_data: dict, cfg: dict, now: dt.datetime):
     for pid, p in prev.items():
         if pid in fresh_by_id:
             continue
+        if classify.blocked_reason(p.get("venue"), p.get("official_link"), cfg):
+            continue
         end = _parse_iso(p.get("end_utc"))
         last_seen = _parse_iso(p.get("last_seen_utc")) or _parse_iso(p.get("first_seen_utc")) or now
         keep = False
@@ -544,6 +573,7 @@ def _parse_iso(s):
 def decorate(records, cfg, now: dt.datetime):
     soon = cfg.get("thresholds", {}).get("ending_soon_hours", 24)
     for c in records:
+        c["payout"], c["payout_note"] = classify.payout_evidence(c.get("venue"), cfg)
         end = _parse_iso(c.get("end_utc"))
         if end:
             hl = (end - now).total_seconds() / 3600.0
@@ -587,6 +617,7 @@ def run_once(cfg, sources, out_dir, dry_run=False):
 
     all_records = dedup(all_records)
     held = load_held(prev_data, cfg, now)
+    held_before = set(held)
     all_records = drop_rejected(all_records, held, now)
 
     # free date hunting (every scan, for anything without confirmed dates)
@@ -603,6 +634,9 @@ def run_once(cfg, sources, out_dir, dry_run=False):
 
     # publish only what is proven spot and open to everyone
     merged = verify_records(merged, held, cfg, now)
+    leads = new_leads(held, held_before)
+    for h in leads:
+        print(f"[lead] not confirmed: {h.get('venue')} | {h.get('name')} | {h.get('official_link')}")
 
     # is_new via seen memory
     new_ids = []
@@ -642,7 +676,7 @@ def run_once(cfg, sources, out_dir, dry_run=False):
 
     # Telegram — suppress the flood on the very first run
     notify.send_scan_alert(data, cfg, new_ids, suppress_new=first_ever,
-                           prev_health=prev_data.get("source_health"))
+                           prev_health=prev_data.get("source_health"), leads=leads)
     print(f"\n[scan] done: {len(merged)} competitions, {len(new_ids)} new"
           f"{' (first run — alert suppressed)' if first_ever else ''}.")
     return data

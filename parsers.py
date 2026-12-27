@@ -37,6 +37,9 @@ def clean_url(url: str) -> str:
         p = urlparse(url.strip())
         host = p.netloc.lower()
         path = p.path.rstrip("/")
+        # Binance serves one article under /announcement/{id} and /announcement/detail/{id}
+        if host.endswith("binance.com"):
+            path = path.replace("/support/announcement/detail/", "/support/announcement/")
         # drop tracking query params, keep meaningful ones
         return urlunparse((p.scheme or "https", host, path, "", "", ""))
     except Exception:
@@ -637,6 +640,16 @@ def _iso_from_any(ts):
     return None
 
 
+def _binance_family(low_title: str):
+    """(venue, forced type, structure) of a Binance event from its lowercase title."""
+    if "alpha" in low_title:
+        return ("Binance Alpha", None,
+                "Binance Alpha platform — early-token volume competition")
+    if "wallet" in low_title or "on-chain" in low_title or "onchain" in low_title:
+        return "Binance Wallet", "onchain", "Binance Web3 Wallet onchain campaign"
+    return "Binance", None, None
+
+
 def _extract_binance(payload, source, cfg):
     out = []
     try:
@@ -664,14 +677,7 @@ def _extract_binance(payload, source, cfg):
         #  - Alpha  : early-token trading inside the app (Alpha pairs, not normal spot)
         #  - Wallet : Binance Web3 Wallet onchain campaigns
         #  - Binance: ordinary CEX spot tournaments
-        venue, forced_type, structure = "Binance", None, None
-        if "alpha" in low:
-            venue = "Binance Alpha"
-            structure = "Binance Alpha platform — early-token volume competition"
-        elif "wallet" in low or "on-chain" in low or "onchain" in low:
-            venue = "Binance Wallet"
-            forced_type = "onchain"
-            structure = "Binance Web3 Wallet onchain campaign"
+        venue, forced_type, structure = _binance_family(low)
 
         cand = {
             "name": title,
@@ -1190,6 +1196,87 @@ def _extract_aggregator(payload, source, cfg):
     return uniq
 
 
+def _extract_buycrypt(payload, source, cfg):
+    """
+    BuyCrypt's calendar — a cross-check, not an authority. Only LIVE cards labelled
+    spot and/or dex (nothing else) that link to the organiser's page are candidates;
+    the rest come back marked "skip" so source health still shows the page was read.
+    """
+    out = []
+    for card in _soup(payload).select("article.ev"):
+        h = card.find("h3")
+        name = h.get_text(" ", strip=True) if h else ""
+        if not name:
+            continue
+        markets = set((card.get("data-mk") or "").lower().split())
+        go = card.select_one("a.ev-go[href]")
+        url = clean_url(go["href"]) if go else ""
+        if card.get("data-g") != "now" or not markets or markets - {"spot", "dex"} or not url:
+            out.append({"name": name, "url": url, "skip": True})
+            continue
+        facts = {dtag.get_text(" ", strip=True).lower(): dtag.find_next_sibling("dd")
+                 for dtag in card.select("dl.ev-kv dt")}
+        dates = facts.get("dates")
+        dates = dates.get_text(" ", strip=True) if dates else ""
+        pool = card.select_one(".ev-pool .v")
+        s, e, _ = extract_dates(dates) if dates else (None, None, None)
+        venue = (card.get("data-org") or "").strip() or "Unknown"
+        cand = {
+            "name": name[:140], "url": url,
+            # the calendar's own label is the trading signal; the organiser's page
+            # still has to prove it before anything is published
+            "body": f"{name} trading competition",
+            "prize": pool.get_text(" ", strip=True) if pool else None,
+            "published_utc": None, "venue": venue,
+            # whole days only: the organiser's page supplies the exact times
+            "start_utc": s, "end_utc": e, "date_confidence": "unverified",
+        }
+        if venue.lower() == "binance":
+            cand["venue"], ftype, cand["structure"] = _binance_family(name.lower())
+            if ftype:
+                cand["force_type"] = ftype
+        elif markets == {"dex"}:
+            cand["force_type"] = "onchain"
+        out.append(cand)
+    return out
+
+
+_WW_ACTIVITY = re.compile(r"\b(?:swaps?|swapping|trad(?:e|es|ing))\b", re.I)
+
+
+def _extract_whitewallet(payload, source, cfg):
+    """
+    Whitewallet tournaments: cards grouped under headings (Upcoming / … / Finished).
+    Finished, undated ("To be announced") and non-trading cards (holding, dApp
+    quests) are returned marked "skip".
+    """
+    out = []
+    for h in _soup(payload).find_all("h3"):
+        title = h.get_text(" ", strip=True)
+        card = h.find_parent("div", class_=re.compile(r"\brelative\b"))
+        if not title or card is None:
+            continue
+        text = card.get_text(" ", strip=True)
+        section = h.find_previous("h2")
+        section = section.get_text(" ", strip=True).lower() if section else ""
+        a = card.find("a", href=True)
+        url = urljoin("https://whitewallet.app/", a["href"]) if a else ""
+        period = re.search(r"Period:\s*(.{5,60}?UTC)", text)
+        desc = " ".join(p.get_text(" ", strip=True) for p in card.find_all("p"))
+        if (not url or not period or not _WW_ACTIVITY.search(desc)
+                or "finished" in section or re.search(r"\bFinished\b", text)):
+            out.append({"name": title, "url": url, "skip": True})
+            continue
+        s, e, conf = extract_dates(period.group(1))
+        out.append({
+            "name": f"Whitewallet tournament: {title}"[:140], "url": url,
+            "body": desc, "prize": _guess_prize(text), "published_utc": None,
+            "venue": "Whitewallet", "force_type": "onchain",
+            "start_utc": s, "end_utc": e, "date_confidence": conf,
+        })
+    return out
+
+
 def _extract_aggregator_fallback(payload, source, cfg):
     """Old anchor-based scan, used only if the card layout changes."""
     soup = _soup(payload)
@@ -1267,6 +1354,10 @@ def parse_source(source: dict, payload: str, cfg: dict):
         return _extract_bitget_wallet_blog(payload, source, cfg)
     if venue == "Bitget" and "/events" in (source.get("url") or ""):
         return _extract_bitget_events(payload, source, cfg)
+    if venue == "Whitewallet":
+        return _extract_whitewallet(payload, source, cfg)
+    if venue == "aggregator" and "buycrypt.com" in (source.get("url") or ""):
+        return _extract_buycrypt(payload, source, cfg)
     if venue == "aggregator":
         return _extract_aggregator(payload, source, cfg)
     if venue in _HTML_NEEDLES:
@@ -1281,10 +1372,12 @@ def parse_source(source: dict, payload: str, cfg: dict):
 # --------------------------------------------------------------------------- #
 def build_record(cand: dict, source: dict, cfg: dict, now_iso: str):
     name = (cand.get("name") or "").strip()
-    if not name:
+    if not name or cand.get("skip"):
         return None
     body = cand.get("body") or name
     url = cand.get("url") or source.get("url", "")
+    if classify.blocked_reason(cand.get("venue") or source.get("venue", ""), url, cfg):
+        return None
     verdict = classify.classify_item(name, body, cfg, link=url)
     if not verdict["keep"]:
         return None

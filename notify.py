@@ -102,9 +102,13 @@ def _fmt_comp(rec: dict, cfg: dict) -> str:
     else:
         timing = "⚠ dates unknown — check the official page"
 
+    payout = ("✅ past payouts proven" if rec.get("payout") == "proven"
+              else "payout: promise only")
+
     return (f"• {big}<b>{name}</b>\n"
             f"   {venue} · {prize}\n"
             f"   {timing}\n"
+            f"   {payout}\n"
             f"   <a href=\"{html.escape(link)}\">open</a>\n")
 
 
@@ -150,7 +154,7 @@ def health_changes(health: list, prev_health: list) -> tuple[list, list]:
 
 
 def send_scan_alert(data: dict, cfg: dict, new_ids: list[str], suppress_new: bool,
-                    prev_health: list | None = None) -> bool:
+                    prev_health: list | None = None, leads: list | None = None) -> bool:
     """
     Compose and send the post-scan alert.
 
@@ -225,6 +229,13 @@ def send_scan_alert(data: dict, cfg: dict, new_ids: list[str], suppress_new: boo
     if not (ending or new_recs or upcoming or suppress_new):
         blocks.append(f"Nothing new, nothing ending within {days_word(th)}. "
                       f"{len(live)} competitions still running.\n")
+
+    # seen on the cross-check calendar, but its own page could not be confirmed
+    if leads:
+        blocks.append("🔎 <b>Not confirmed — check yourself</b>\n")
+        blocks.extend(f"• <a href=\"{html.escape(h.get('official_link') or '')}\">"
+                      f"{html.escape((h.get('name') or '')[:120])}</a>\n" for h in leads[:5])
+        blocks.append("\n")
 
     # only transitions — not the standing list of permanently blocked sources
     if broke:

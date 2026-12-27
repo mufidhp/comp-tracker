@@ -384,25 +384,21 @@ tiers:
     - OKX
     - Bitget
     - Gate
-    - KuCoin
     - Trust Wallet
     - Bitget Wallet
     - OKX Web3 Wallet
-    - KuCoin Web3 Wallet
     - Coin98
     - Gate Web3 Wallet
     - Crypto.com
-    - CoinEx
   caution:      # use with care
     - BingX
-    - BitMart
     - LBank
     - WEEX
     - Phemex
     - Pionex
     - Toobit
-    - HTX
     - 1inch Wallet
+    - Whitewallet
     - Bitunix
     - CoinCatch
   avoid:        # RED — never recommended, never sent to Telegram
@@ -412,6 +408,33 @@ tiers:
     - XT.com
     - CoinW
 
+# ---------------------------------------------------------------------
+# BLOCKED VENUES: never listed, whichever source mentions them (own feed,
+# calendars, or a record left over from an earlier scan). Matched by venue
+# name (after aliases) and by the host of the event link.
+# To bring one back: delete its line here and re-enable its source.
+# ---------------------------------------------------------------------
+blocked_venues:
+  KuCoin: "restricted"
+  KuCoin Web3 Wallet: "restricted"
+  HTX: "restricted"
+  Kraken: "availability not confirmed"
+  CoinEx: "exchange closed (withdrawals ended 22 Dec 2026)"
+  BitMart: "exchange closed (trading ended 26 Aug 2026)"
+blocked_hosts: [kucoin.com, htx.com, kraken.com, coinex.com, bitmart.com]
+
+# ---------------------------------------------------------------------
+# PAYOUT EVIDENCE shown on each competition. It is about the venue's PAST
+# events and never a guarantee for the current one. A venue not listed here
+# is "promise": its rules promise payment, no independent proof was found.
+# Only add "proven" with public records showing winners received the reward.
+# ---------------------------------------------------------------------
+payout_evidence:
+  Trust Wallet:
+    status: proven
+    note: "public Merkl records show winners claimed: 297 of 300 (100,000 USDC, Dec 2026), 200 of 200 (50,000 USDG, Oct 2026), 495 of 513 (85,660 USDC, Aug 2026)"
+payout_default_note: "the rules promise payment; no independent proof of past payouts found yet"
+
 # Normalize scraped/aggregator venue spellings to the canonical names above.
 venue_aliases:
   "gate.io": Gate
@@ -420,6 +443,9 @@ venue_aliases:
   "gate exchange": Gate
   "kucoin exchange": KuCoin
   "kucoin": KuCoin
+  "kucoin web3": KuCoin Web3 Wallet
+  "kucoin web3 wallet": KuCoin Web3 Wallet
+  "kucoin wallet": KuCoin Web3 Wallet
   "okx exchange": OKX
   "okx.com": OKX
   "binance exchange": Binance
@@ -435,6 +461,12 @@ venue_aliases:
   "xt": XT.com
   "xt exchange": XT.com
   "huobi": HTX
+  "htx": HTX
+  "huobi htx": HTX
+  "kraken": Kraken
+  "kraken pro": Kraken
+  "coinex": CoinEx
+  "bitmart": BitMart
   "gate web3": Gate Web3 Wallet
   "gate wallet": Gate Web3 Wallet
 

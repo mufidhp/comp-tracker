@@ -11,6 +11,7 @@ No network, no AI. Used by Mode A and (for the hard-coded AVOID guard) Mode B.
 from __future__ import annotations
 
 import re
+from urllib.parse import urlparse
 
 _PUNCT = str.maketrans({c: " " for c in "-_/|:;,.!?()[]{}\"'#*&"})
 
@@ -55,6 +56,27 @@ def venue_tier(venue: str, cfg: dict) -> str:
         if low == name.lower():
             return "caution"
     return "caution"
+
+
+def blocked_reason(venue: str, link: str, cfg: dict) -> str | None:
+    """Why this venue must never be listed (config blocked_venues), or None."""
+    canon = normalize_venue(venue or "", cfg).lower()
+    for name, why in (cfg.get("blocked_venues") or {}).items():
+        if canon == name.lower():
+            return str(why or "blocked")
+    host = (urlparse(link or "").hostname or "").lower()
+    for h in cfg.get("blocked_hosts") or []:
+        if host == h or host.endswith("." + h):
+            return f"blocked site {h}"
+    return None
+
+
+def payout_evidence(venue: str, cfg: dict) -> tuple[str, str]:
+    """('proven' | 'promise', explanation) from the venue's past events."""
+    e = (cfg.get("payout_evidence") or {}).get(normalize_venue(venue or "", cfg)) or {}
+    if e.get("status") == "proven" and e.get("note"):
+        return "proven", e["note"]
+    return "promise", cfg.get("payout_default_note") or "payment promised in the rules only"
 
 
 def is_avoid(venue: str, cfg: dict) -> bool:

@@ -244,6 +244,9 @@
                 </sc-if>
                 <span class="tag tag-neutral">{{ item.typeLabel }}</span>
                 <span class="tag" style="{{ item.tierStyle }}">{{ item.tierLabel }}</span>
+                <sc-if value="{{ item.payoutLabel }}" hint-placeholder-val="">
+                  <span class="tag" title="{{ item.payoutNote }}" style="{{ item.payoutStyle }}">{{ item.payoutLabel }}</span>
+                </sc-if>
                 <sc-if value="{{ item.futuresTrack }}" hint-placeholder-val="{{ false }}">
                   <span class="tag" title="This event also has a futures, margin or copy-trading track" style="background:var(--color-accent-2-100);color:var(--color-accent-2-800)">⚠ FUTURES TRACK</span>
                 </sc-if>
@@ -491,6 +494,7 @@ class Component extends DCLogic {
     const add=(l,v)=>{ if(v!=null && String(v).trim()!=="") details.push({label:l,value:String(v)}); };
     if(c.start_utc||c.end_utc) add("Runs", this.fmt(c.start_utc)+"  →  "+this.fmt(c.end_utc,true));
     add("Structure",c.structure); add("Entry",c.entry); add("Eligibility",c.eligibility); add("Fee",c.fee);
+    add("Past payouts",c.payout_note);
     if(this.hasFuturesTrack(c)) add("Futures track", c.deriv_evidence ? ("found on the event page: "+c.deriv_evidence) : "spot + futures event — join only the spot part");
     const tm=this.tierMeta(c.tier);
     const expanded=!!this.state.expanded[c.id];
@@ -503,6 +507,11 @@ class Component extends DCLogic {
       futuresTrack:this.hasFuturesTrack(c),
       typeLabel:(c.type||"?").toUpperCase(),
       tierLabel:tm.label, tierStyle:tm.style,
+      payoutLabel: c.payout==="proven" ? "✓ PAYOUT PROVEN" : (c.payout==="promise" ? "PROMISE ONLY" : ""),
+      payoutNote: c.payout_note||"",
+      payoutStyle: c.payout==="proven"
+        ? "background:var(--color-accent-700);color:var(--color-bg)"
+        : "background:transparent;color:var(--color-neutral-700);border:1px solid var(--color-neutral-400)",
       cdLabel:cd.label, cdStyle:this.cdStyle(cd.tone),
       cardStyle: c.tier==="avoid" ? "border-left:3px solid var(--color-accent-2-600)" : "",
       details, note:c.note||"", dateWarn,
@@ -558,9 +567,6 @@ class Component extends DCLogic {
         {id:"spot",label:"Spot",test:c=>c.venue==="Binance" && this.binSub(c)==="spot"},
         {id:"alpha",label:"Alpha",test:c=>c.venue==="Binance Alpha" || (c.venue==="Binance" && this.binSub(c)==="alpha")},
         {id:"wallet",label:"Binance Wallet",test:c=>c.venue==="Binance Wallet" || (c.venue==="Binance" && this.binSub(c)==="wallet")}]},
-      "KuCoin":{ members:["KuCoin","KuCoin Web3 Wallet"], subs:[
-        {id:"exchange",label:"KuCoin Exchange",test:c=>c.venue==="KuCoin"},
-        {id:"web3",label:"Web3 Wallet",test:c=>c.venue==="KuCoin Web3 Wallet"}]},
       "Bitget":{ members:["Bitget","Bitget Wallet"], subs:[
         {id:"exchange",label:"Bitget Exchange",test:c=>c.venue==="Bitget"},
         {id:"wallet",label:"Bitget Wallet",test:c=>c.venue==="Bitget Wallet"}]}
@@ -577,9 +583,8 @@ class Component extends DCLogic {
     return true;
   }
   setVenue(v){
-    const p = v==="KuCoin Web3 Wallet" ? "KuCoin"
-            : (v==="Bitget Wallet" ? "Bitget"
-            : ((v==="Binance Alpha"||v==="Binance Wallet") ? "Binance" : v));
+    const p = v==="Bitget Wallet" ? "Bitget"
+            : ((v==="Binance Alpha"||v==="Binance Wallet") ? "Binance" : v);
     this.setState(s=>({venueFilter: s.venueFilter===p ? null : p, venueSub:null}));
   }
   onSearch(e){ const v=e.target.value; this.setState({q:v}); }
@@ -630,7 +635,7 @@ class Component extends DCLogic {
 
     // venue tags (counts within current search + status)
     const inScope=comps.filter(c=> this.matchQ(c,q) && this.statusOf(c)===this.state.status);
-    const parentOf=(v)=>{ if(v==="KuCoin Web3 Wallet") return "KuCoin"; if(v==="Bitget Wallet") return "Bitget"; if(v==="Binance Alpha"||v==="Binance Wallet") return "Binance"; return v; };
+    const parentOf=(v)=>{ if(v==="Bitget Wallet") return "Bitget"; if(v==="Binance Alpha"||v==="Binance Wallet") return "Binance"; return v; };
     const vcount={}; inScope.forEach(c=>{ const v=parentOf(c.venue||"Other"); vcount[v]=(vcount[v]||0)+1; });
     const allVenues=[...new Set(comps.map(c=>parentOf(c.venue||"Other")))].sort((a,b)=>(vcount[b]||0)-(vcount[a]||0)||a.localeCompare(b));
     const tagBase="cursor:pointer;font-family:var(--font-heading);font-weight:600;font-size:12.5px;padding:5px 12px;border-radius:2px;border:1px solid var(--color-divider);white-space:nowrap;";
