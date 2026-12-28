@@ -1,5 +1,5 @@
 {
-  "generated_utc": "2026-12-27T20:25:41+00:00",
+  "generated_utc": "2026-12-28T12:51:08+00:00",
   "last_mode": "A",
   "timezone": "Asia/Karachi",
   "smart_configured": false,
@@ -30,7 +30,7 @@
       "last_seen_utc": "2026-12-21T11:33:28+00:00",
       "page_check_v": 4,
       "is_new": false,
-      "hours_left": -148.43,
+      "hours_left": -164.85,
       "ended": true,
       "ends_soon": false,
       "spot_check": "ok",
@@ -64,7 +64,7 @@
       "last_seen_utc": "2026-12-16T22:55:22+00:00",
       "page_check_v": 4,
       "is_new": false,
-      "hours_left": -127.43,
+      "hours_left": -143.85,
       "ended": true,
       "ends_soon": false,
       "spot_check": "ok",
@@ -96,14 +96,14 @@
       "classify_reason": "include 'trade to share'",
       "published_utc": "2026-12-16T09:00:05+00:00",
       "rounds": [],
-      "last_seen_utc": "2026-12-27T20:25:41+00:00",
+      "last_seen_utc": "2026-12-28T12:51:08+00:00",
       "spot_check": "ok",
       "spot_evidence": "spot proof: 'spot'",
       "page_check_v": 4,
       "is_new": false,
       "payout": "promise",
       "payout_note": "the rules promise payment; no independent proof of past payouts found yet",
-      "hours_left": -106.43,
+      "hours_left": -122.85,
       "ended": true,
       "ends_soon": false
     },
@@ -131,14 +131,14 @@
       "classify_reason": "include 'trade to share'",
       "published_utc": "2026-12-17T09:00:03+00:00",
       "rounds": [],
-      "last_seen_utc": "2026-12-27T20:25:41+00:00",
+      "last_seen_utc": "2026-12-28T12:51:08+00:00",
       "spot_check": "ok",
       "spot_evidence": "spot proof: 'spot'",
       "page_check_v": 4,
       "is_new": false,
       "payout": "promise",
       "payout_note": "the rules promise payment; no independent proof of past payouts found yet",
-      "hours_left": -82.43,
+      "hours_left": -98.85,
       "ended": true,
       "ends_soon": false
     },
@@ -166,14 +166,14 @@
       "classify_reason": "include 'trading competition'",
       "published_utc": null,
       "rounds": [],
-      "last_seen_utc": "2026-12-27T20:25:41+00:00",
+      "last_seen_utc": "2026-12-28T12:51:08+00:00",
       "spot_check": "ok",
       "spot_evidence": "spot proof: 'spot'",
       "page_check_v": 4,
       "is_new": false,
       "payout": "promise",
       "payout_note": "the rules promise payment; no independent proof of past payouts found yet",
-      "hours_left": 51.57,
+      "hours_left": 35.15,
       "ended": false,
       "ends_soon": false
     },
@@ -201,14 +201,14 @@
       "classify_reason": "include 'trade to share'",
       "published_utc": "2026-12-23T09:00:10+00:00",
       "rounds": [],
-      "last_seen_utc": "2026-12-27T20:25:41+00:00",
+      "last_seen_utc": "2026-12-28T12:51:08+00:00",
       "spot_check": "ok",
       "spot_evidence": "spot proof: 'spot'",
       "page_check_v": 4,
       "is_new": false,
       "payout": "promise",
       "payout_note": "the rules promise payment; no independent proof of past payouts found yet",
-      "hours_left": 61.57,
+      "hours_left": 45.15,
       "ended": false,
       "ends_soon": false
     },
@@ -245,14 +245,14 @@
           "end": "2026-12-30T13:00:00+00:00"
         }
       ],
-      "last_seen_utc": "2026-12-27T20:25:41+00:00",
+      "last_seen_utc": "2026-12-28T12:51:08+00:00",
       "spot_check": "ok",
       "spot_evidence": "spot proof: 'binance alpha'",
       "page_check_v": 4,
       "is_new": false,
       "payout": "promise",
       "payout_note": "the rules promise payment; no independent proof of past payouts found yet",
-      "hours_left": 64.57,
+      "hours_left": 48.15,
       "ended": false,
       "ends_soon": false
     },
@@ -289,14 +289,14 @@
           "end": "2026-12-31T13:00:00+00:00"
         }
       ],
-      "last_seen_utc": "2026-12-27T20:25:41+00:00",
+      "last_seen_utc": "2026-12-28T12:51:08+00:00",
       "spot_check": "ok",
       "spot_evidence": "spot proof: 'binance alpha'",
       "page_check_v": 4,
       "is_new": false,
       "payout": "promise",
       "payout_note": "the rules promise payment; no independent proof of past payouts found yet",
-      "hours_left": 88.57,
+      "hours_left": 72.15,
       "ended": false,
       "ends_soon": false
     },
@@ -333,14 +333,14 @@
           "end": "2027-01-06T13:00:00+00:00"
         }
       ],
-      "last_seen_utc": "2026-12-27T20:25:41+00:00",
+      "last_seen_utc": "2026-12-28T12:51:08+00:00",
       "spot_check": "ok",
       "spot_evidence": "spot proof: 'binance alpha'",
       "page_check_v": 4,
       "is_new": false,
       "payout": "promise",
       "payout_note": "the rules promise payment; no independent proof of past payouts found yet",
-      "hours_left": 232.57,
+      "hours_left": 216.15,
       "ended": false,
       "ends_soon": false
     },
@@ -377,14 +377,14 @@
           "end": "2027-01-07T13:00:00+00:00"
         }
       ],
-      "last_seen_utc": "2026-12-27T20:25:41+00:00",
+      "last_seen_utc": "2026-12-28T12:51:08+00:00",
       "spot_check": "ok",
       "spot_evidence": "spot proof: 'binance alpha'",
       "page_check_v": 4,
       "is_new": false,
       "payout": "promise",
       "payout_note": "the rules promise payment; no independent proof of past payouts found yet",
-      "hours_left": 256.57,
+      "hours_left": 240.15,
       "ended": false,
       "ends_soon": false
     }
@@ -399,7 +399,7 @@
       "reason": "new users only ('eligible users are defined as first-time users')",
       "source": "Binance (Spot + Alpha)",
       "v": 4,
-      "last_seen_utc": "2026-12-27T20:25:41+00:00"
+      "last_seen_utc": "2026-12-28T12:51:08+00:00"
     },
     {
       "id": "https://www.bitget.com/support/articles/12560603904241",
@@ -410,7 +410,7 @@
       "reason": "has a futures/margin part ('eligible margin trades')",
       "source": "Bitget (exchange)",
       "v": 4,
-      "last_seen_utc": "2026-12-27T20:25:41+00:00"
+      "last_seen_utc": "2026-12-28T12:51:08+00:00"
     },
     {
       "id": "https://www.bitget.com/support/articles/12560603904077",
@@ -421,7 +421,7 @@
       "reason": "has a futures/margin part ('eligible futures trades')",
       "source": "Bitget (exchange)",
       "v": 4,
-      "last_seen_utc": "2026-12-27T20:25:41+00:00"
+      "last_seen_utc": "2026-12-28T12:51:08+00:00"
     },
     {
       "id": "https://www.bitget.com/support/articles/12560603904072",
@@ -432,7 +432,7 @@
       "reason": "new users only ('(new users only)')",
       "source": "Bitget (exchange)",
       "v": 4,
-      "last_seen_utc": "2026-12-27T20:25:41+00:00"
+      "last_seen_utc": "2026-12-28T12:51:08+00:00"
     },
     {
       "id": "https://www.bitget.com/support/articles/12560603903852",
@@ -443,7 +443,7 @@
       "reason": "has a futures/margin part ('eligible margin trades')",
       "source": "Bitget (exchange)",
       "v": 4,
-      "last_seen_utc": "2026-12-27T20:25:41+00:00"
+      "last_seen_utc": "2026-12-28T12:51:08+00:00"
     },
     {
       "id": "https://www.bitget.com/support/articles/12560603903399",
@@ -454,7 +454,7 @@
       "reason": "chance-based rewards ('mystery box'), no ranking",
       "source": "Bitget (exchange)",
       "v": 4,
-      "last_seen_utc": "2026-12-27T20:25:41+00:00"
+      "last_seen_utc": "2026-12-28T12:51:08+00:00"
     },
     {
       "id": "https://www.bitget.com/support/articles/12560603903854",
@@ -465,7 +465,7 @@
       "reason": "chance-based rewards ('mystery box'), no ranking",
       "source": "Bitget (exchange)",
       "v": 4,
-      "last_seen_utc": "2026-12-27T20:25:41+00:00"
+      "last_seen_utc": "2026-12-28T12:51:08+00:00"
     },
     {
       "id": "https://announcements.bybit.eu/en-EU/article/join-the-christmas-new-year-trading-competition--artd6914840a9ac",
@@ -476,7 +476,29 @@
       "reason": "has a futures/margin part ('margin trading volume')",
       "source": "BuyCrypt calendar (cross-check)",
       "v": 4,
-      "last_seen_utc": "2026-12-27T20:25:41+00:00"
+      "last_seen_utc": "2026-12-28T12:51:08+00:00"
+    },
+    {
+      "id": "https://www.bitget.com/support/articles/12560603904405",
+      "name": "Candybomb Carnival (Episode 26): Trade to share 110,000 USDT",
+      "venue": "Bitget",
+      "official_link": "https://www.bitget.com/support/articles/12560603904405",
+      "verdict": "rejected",
+      "reason": "has a futures/margin part ('eligible margin trades')",
+      "source": "Bitget (exchange)",
+      "v": 4,
+      "last_seen_utc": "2026-12-28T12:51:08+00:00"
+    },
+    {
+      "id": "https://my.okx.com/en-eu/campaigns/one-million-euros-winter-fest",
+      "name": "OKX Europe €1 Million Winter Fest Trading Competition",
+      "venue": "OKX",
+      "official_link": "https://my.okx.com/en-eu/campaigns/one-million-euros-winter-fest",
+      "verdict": "unproven",
+      "reason": "event page could not be read",
+      "source": "BuyCrypt calendar (cross-check)",
+      "v": 4,
+      "last_seen_utc": "2026-12-28T12:51:08+00:00"
     },
     {
       "id": "https://www.bitget.com/support/articles/12560603903611",
@@ -506,8 +528,8 @@
       "method": "json_api",
       "reliability": "mixed",
       "status": "ok",
-      "fetched_at": "2026-12-27T20:25:41+00:00",
-      "newest_item_date": "2026-12-24T11:00:08+00:00",
+      "fetched_at": "2026-12-28T12:51:08+00:00",
+      "newest_item_date": "2026-12-28T02:00:10+00:00",
       "url": "https://www.binance.com/bapi/composite/v1/public/cms/article/list/query?type=1&pageNo=1&pageSize=20&catalogId=93",
       "error": null,
       "kept": 5,
@@ -519,8 +541,8 @@
       "method": "json_api",
       "reliability": "mixed",
       "status": "ok",
-      "fetched_at": "2026-12-27T20:25:41+00:00",
-      "newest_item_date": "2026-12-26T12:50:47+00:00",
+      "fetched_at": "2026-12-28T12:51:08+00:00",
+      "newest_item_date": "2026-12-28T11:00:04+00:00",
       "url": "https://www.binance.com/bapi/composite/v1/public/cms/article/list/query?type=1&pageNo=1&pageSize=20&catalogId=49",
       "error": null,
       "kept": 3,
@@ -532,8 +554,8 @@
       "method": "telegram",
       "reliability": "mixed",
       "status": "ok",
-      "fetched_at": "2026-12-27T20:25:42+00:00",
-      "newest_item_date": "2026-12-26T07:00:07+00:00",
+      "fetched_at": "2026-12-28T12:51:09+00:00",
+      "newest_item_date": "2026-12-28T06:30:00+00:00",
       "url": "https://t.me/s/Bybit_Announcements",
       "error": null,
       "kept": 0,
@@ -545,7 +567,7 @@
       "method": "html",
       "reliability": "mixed",
       "status": "blocked",
-      "fetched_at": "2026-12-27T20:25:49+00:00",
+      "fetched_at": "2026-12-28T12:51:16+00:00",
       "newest_item_date": null,
       "url": "https://www.gate.com/announcements/trade-match",
       "error": "HTTP 403; access-denied/challenge page"
@@ -556,7 +578,7 @@
       "method": "json_api",
       "reliability": "shaky",
       "status": "blocked",
-      "fetched_at": "2026-12-27T20:25:57+00:00",
+      "fetched_at": "2026-12-28T12:51:23+00:00",
       "newest_item_date": null,
       "url": "https://www.okx.com/api/v5/support/announcements?annType=announcements-latest-announcements",
       "error": "HTTP 400; access-denied/challenge page"
@@ -567,7 +589,7 @@
       "method": "playwright",
       "reliability": "shaky",
       "status": "empty",
-      "fetched_at": "2026-12-27T20:26:04+00:00",
+      "fetched_at": "2026-12-28T12:51:31+00:00",
       "newest_item_date": null,
       "url": "https://www.bitget.com/events",
       "error": null,
@@ -580,11 +602,11 @@
       "method": "html",
       "reliability": "solid",
       "status": "ok",
-      "fetched_at": "2026-12-27T20:26:05+00:00",
-      "newest_item_date": "2026-12-27T00:00:00+00:00",
+      "fetched_at": "2026-12-28T12:51:31+00:00",
+      "newest_item_date": "2026-12-28T00:00:00+00:00",
       "url": "https://www.bitget.com/support/sections/4413154768537",
       "error": null,
-      "kept": 6,
+      "kept": 7,
       "seen_raw": 20
     },
     {
@@ -593,7 +615,7 @@
       "method": "playwright",
       "reliability": "mixed",
       "status": "ok",
-      "fetched_at": "2026-12-27T20:26:21+00:00",
+      "fetched_at": "2026-12-28T12:51:46+00:00",
       "newest_item_date": "2026-11-19T00:00:00+00:00",
       "url": "https://trustwallet.com/blog/campaigns",
       "error": null,
@@ -606,7 +628,7 @@
       "method": "playwright",
       "reliability": "solid",
       "status": "ok",
-      "fetched_at": "2026-12-27T20:26:28+00:00",
+      "fetched_at": "2026-12-28T12:51:54+00:00",
       "newest_item_date": "2026-12-23T00:00:00+00:00",
       "url": "https://web3.bitget.com/en/blog/category/promotion",
       "error": null,
@@ -619,8 +641,8 @@
       "method": "telegram",
       "reliability": "shaky",
       "status": "ok",
-      "fetched_at": "2026-12-27T20:26:29+00:00",
-      "newest_item_date": "2026-12-26T16:04:51+00:00",
+      "fetched_at": "2026-12-28T12:51:55+00:00",
+      "newest_item_date": "2026-12-28T09:01:56+00:00",
       "url": "https://t.me/s/Bitget_Wallet_Announcement",
       "error": null,
       "kept": 0,
@@ -632,7 +654,7 @@
       "method": "playwright",
       "reliability": "mixed",
       "status": "ok",
-      "fetched_at": "2026-12-27T20:26:37+00:00",
+      "fetched_at": "2026-12-28T12:52:03+00:00",
       "newest_item_date": null,
       "url": "https://web3.okx.com/boost/x-campaign",
       "error": null,
@@ -645,7 +667,7 @@
       "method": "playwright",
       "reliability": "mixed",
       "status": "ok",
-      "fetched_at": "2026-12-27T20:26:45+00:00",
+      "fetched_at": "2026-12-28T12:52:11+00:00",
       "newest_item_date": null,
       "url": "https://web3.okx.com/boost/x-launch",
       "error": null,
@@ -658,7 +680,7 @@
       "method": "html",
       "reliability": "mixed",
       "status": "ok",
-      "fetched_at": "2026-12-27T20:26:45+00:00",
+      "fetched_at": "2026-12-28T12:52:11+00:00",
       "newest_item_date": null,
       "url": "https://coin98.com/blog/tag/campaigns-events/",
       "error": null,
@@ -671,7 +693,7 @@
       "method": "html",
       "reliability": "shaky",
       "status": "ok",
-      "fetched_at": "2026-12-27T20:26:46+00:00",
+      "fetched_at": "2026-12-28T12:52:12+00:00",
       "newest_item_date": null,
       "url": "https://1inch.com/blog/tag/contests/",
       "error": null,
@@ -684,7 +706,7 @@
       "method": "html",
       "reliability": "mixed",
       "status": "ok",
-      "fetched_at": "2026-12-27T20:26:46+00:00",
+      "fetched_at": "2026-12-28T12:52:14+00:00",
       "newest_item_date": null,
       "url": "https://blog.kraken.com/category/product/promotions",
       "error": null,
@@ -697,7 +719,7 @@
       "method": "html",
       "reliability": "mixed",
       "status": "ok",
-      "fetched_at": "2026-12-27T20:26:47+00:00",
+      "fetched_at": "2026-12-28T12:52:14+00:00",
       "newest_item_date": null,
       "url": "https://whitewallet.app/tournaments",
       "error": null,
@@ -710,7 +732,7 @@
       "method": "html",
       "reliability": "mixed",
       "status": "failed",
-      "fetched_at": "2026-12-27T20:27:01+00:00",
+      "fetched_at": "2026-12-28T12:52:28+00:00",
       "newest_item_date": null,
       "url": "https://trading-tournaments.com/tournaments/competitions",
       "error": "HTTP 429"
@@ -721,12 +743,12 @@
       "method": "html",
       "reliability": "mixed",
       "status": "ok",
-      "fetched_at": "2026-12-27T20:27:02+00:00",
+      "fetched_at": "2026-12-28T12:52:29+00:00",
       "newest_item_date": null,
       "url": "https://buycrypt.com/trading-competitions/",
       "error": null,
-      "kept": 2,
-      "seen_raw": 107
+      "kept": 3,
+      "seen_raw": 108
     }
   ]
 }
